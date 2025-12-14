@@ -43,13 +43,13 @@ Testsigma is a test automation platform with the following components:
 
 ### Component Responsibilities
 
-| Component | Technology | Purpose |
-|-----------|------------|---------|
-| **UI** | Angular 12 | Web interface for creating/managing tests |
-| **Server** | Spring Boot (Java 11) | REST API, business logic, test orchestration |
-| **MySQL** | MySQL 8.0 | Data persistence |
-| **Local Agent** | Java 11 | Executes tests on local browsers |
-| **Nginx** | nginx:alpine | Routes requests, serves static files |
+| Component       | Technology            | Purpose                                      |
+| --------------- | --------------------- | -------------------------------------------- |
+| **UI**          | Angular 12            | Web interface for creating/managing tests    |
+| **Server**      | Spring Boot (Java 11) | REST API, business logic, test orchestration |
+| **MySQL**       | MySQL 8.0             | Data persistence                             |
+| **Local Agent** | Java 11               | Executes tests on local browsers             |
+| **Nginx**       | nginx:alpine          | Routes requests, serves static files         |
 
 ---
 
@@ -57,42 +57,46 @@ Testsigma is a test automation platform with the following components:
 
 ### Prerequisites
 
-| Tool | Version | Purpose |
-|------|---------|---------|
-| Docker Desktop | Latest | Container runtime |
-| Java JDK | 11+ | Server & Agent development |
-| Node.js | 18.19.0 | UI development |
-| Maven | 3.6+ | Java builds |
-| Git | Latest | Version control |
+| Tool           | Version | Purpose                    |
+| -------------- | ------- | -------------------------- |
+| Docker Desktop | Latest  | Container runtime          |
+| Java JDK       | 11+     | Server & Agent development |
+| Node.js        | 18.19.0 | UI development             |
+| Maven          | 3.6+    | Java builds                |
+| Git            | Latest  | Version control            |
 
 ### Windows Setup
 
 1. **Install Docker Desktop**
+
    - Download from https://docker.com
    - Enable WSL 2 backend
 
 2. **Install Java 11**
+
    ```powershell
    # Using Chocolatey
    choco install openjdk11
-   
+
    # Verify
    java -version
    ```
 
 3. **Install Node.js 18.19.0**
+
    ```powershell
    # Using nvm-windows
    nvm install 18.19.0
    nvm use 18.19.0
-   
+
    # Verify
    node -v
    ```
 
 4. **Configure Hosts File**
-   
+
    Edit `C:\Windows\System32\drivers\etc\hosts` as Administrator:
+
    ```
    127.0.0.1  local.testsigmaagent.com
    ```
@@ -100,25 +104,28 @@ Testsigma is a test automation platform with the following components:
 ### Linux/Mac Setup
 
 1. **Install Docker**
+
    ```bash
    # Mac: Install Docker Desktop
    # Linux: Install Docker Engine
-   
+
    # Verify
    docker --version
    docker compose version
    ```
 
 2. **Install Java 11**
+
    ```bash
    # Mac
    brew install openjdk@11
-   
+
    # Ubuntu
    sudo apt install openjdk-11-jdk
    ```
 
 3. **Install Node.js**
+
    ```bash
    # Using nvm
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
@@ -157,11 +164,11 @@ docker compose logs -f
 
 ### Access Points
 
-| Service | URL | Description |
-|---------|-----|-------------|
-| UI | http://localhost/ui/ | Web interface |
-| API | http://localhost:9090 | Direct API access |
-| MySQL | localhost:3306 | Database (use MySQL client) |
+| Service | URL                   | Description                 |
+| ------- | --------------------- | --------------------------- |
+| UI      | http://localhost/ui/  | Web interface               |
+| API     | http://localhost:9090 | Direct API access           |
+| MySQL   | localhost:3306        | Database (use MySQL client) |
 
 ### Starting the Local Agent
 
@@ -178,6 +185,7 @@ cd local-agent
 ```
 
 **Important**: The agent requires:
+
 - Hosts entry for `local.testsigmaagent.com`
 - Trust the self-signed certificate (visit https://local.testsigmaagent.com:9494 first)
 
@@ -202,6 +210,7 @@ docker compose down -v
 Spring Boot application providing REST APIs.
 
 **Key directories:**
+
 ```
 server/
 ├── src/main/java/com/testsigma/
@@ -215,12 +224,14 @@ server/
 ```
 
 **Building:**
+
 ```bash
 cd server
 mvn clean package -DskipTests
 ```
 
 **Running standalone:**
+
 ```bash
 java -jar target/testsigma-server.jar
 ```
@@ -230,6 +241,7 @@ java -jar target/testsigma-server.jar
 Angular 12 single-page application.
 
 **Key directories:**
+
 ```
 ui/
 ├── src/
@@ -244,6 +256,7 @@ ui/
 ```
 
 **Building:**
+
 ```bash
 cd ui
 npm install --legacy-peer-deps
@@ -251,6 +264,7 @@ npm run build -- --configuration=docker
 ```
 
 **Development server:**
+
 ```bash
 npm start  # Runs on http://localhost:4200
 ```
@@ -260,12 +274,14 @@ npm start  # Runs on http://localhost:4200
 Java application that executes tests on local browsers.
 
 **Key features:**
+
 - Communicates with server via REST API
 - Detects installed browsers
 - Manages WebDriver instances
 - Reports test results back to server
 
 **Building:**
+
 ```bash
 cd local-agent
 mvn clean package -DskipTests
@@ -288,6 +304,7 @@ Utilities for agent lifecycle management.
 1. **Make code changes** in `/server/src`
 
 2. **Rebuild the server container:**
+
    ```bash
    cd deploy/docker
    docker compose up -d --build testsigma_server
@@ -303,6 +320,7 @@ Utilities for agent lifecycle management.
 1. **Make code changes** in `/ui/src`
 
 2. **Rebuild the UI container:**
+
    ```bash
    cd deploy/docker
    docker compose up -d --build testsigma_ui
@@ -315,6 +333,7 @@ Utilities for agent lifecycle management.
 1. **Stop the running agent** (Ctrl+C)
 
 2. **Rebuild:**
+
    ```bash
    cd local-agent
    mvn clean package -DskipTests
@@ -332,11 +351,13 @@ Utilities for agent lifecycle management.
 ### Server Debugging
 
 1. **View container logs:**
+
    ```bash
    docker logs -f testsigma_server
    ```
 
 2. **Access container shell:**
+
    ```bash
    docker exec -it testsigma_server bash
    ```
@@ -349,6 +370,7 @@ Utilities for agent lifecycle management.
 ### UI Debugging
 
 1. **Browser DevTools** (F12)
+
    - Console for JavaScript errors
    - Network tab for API calls
    - Application tab for local storage
@@ -361,6 +383,7 @@ Utilities for agent lifecycle management.
 ### Agent Debugging
 
 1. **Enable verbose logging:**
+
    ```bash
    java -jar target/local-agent-1.0.0.jar --logging.level.root=DEBUG
    ```
@@ -379,6 +402,7 @@ Utilities for agent lifecycle management.
 **Cause:** Nginx can't reach UI container
 
 **Solution:**
+
 ```bash
 # Restart nginx
 docker restart testsigma_nginx
@@ -392,6 +416,7 @@ docker compose down && docker compose up -d --build
 **Cause:** Browser cache or nginx default config
 
 **Solution:**
+
 - Clear browser cache
 - Use incognito mode
 - Add `?nocache=1` to URL
@@ -401,6 +426,7 @@ docker compose down && docker compose up -d --build
 **Cause:** Missing hosts entry or certificate issue
 
 **Solution:**
+
 1. Verify hosts file has `127.0.0.1 local.testsigmaagent.com`
 2. Visit https://local.testsigmaagent.com:9494 and accept certificate
 3. Restart agent
@@ -410,6 +436,7 @@ docker compose down && docker compose up -d --build
 **Cause:** MySQL not ready or wrong credentials
 
 **Solution:**
+
 ```bash
 # Check MySQL status
 docker logs testsigma_mysql
@@ -426,6 +453,7 @@ docker restart testsigma_mysql
 **Cause:** Not enough memory for build
 
 **Solution:**
+
 ```bash
 # Set Maven memory
 set MAVEN_OPTS=-Xmx2g  # Windows
@@ -437,6 +465,7 @@ export MAVEN_OPTS="-Xmx2g"  # Linux/Mac
 **Cause:** Node.js 17+ uses OpenSSL 3
 
 **Solution:**
+
 ```bash
 # Set legacy OpenSSL provider
 set NODE_OPTIONS=--openssl-legacy-provider  # Windows
@@ -506,4 +535,4 @@ git push -u origin feature/my-feature
 
 ---
 
-*Last updated: December 2025*
+_Last updated: December 2025_
