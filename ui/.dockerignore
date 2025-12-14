@@ -1,0 +1,13 @@
+node_modules
+dist
+.angular
+.git
+*.log
+npm-debug.log*
+.env
+.env.*
+coverage
+e2e
+*.md
+.editorconfig
+.gitignore

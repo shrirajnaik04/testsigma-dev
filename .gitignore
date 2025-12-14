@@ -1,0 +1,41 @@
+**/.DS_Store
+.idea
+*.iml
+out/**
+bin/**
+logs/**
+*.zip
+
+# Environment files with secrets
+.env
+deploy/docker/.env
+!deploy/docker/.env.example
+
+# Database data
+deploy/docker/db_data/
+deploy/docker/ts_data/
+
+# Build outputs
+**/target/
+**/node_modules/
+**/dist/
+**/.angular/
+
+# IDE
+.vscode/
+*.swp
+*.swo
+
+# OS files
+Thumbs.db
+
+# Playwright
+.playwright-mcp/
+
+# SSL certificates (keep example, ignore actual)
+deploy/docker/ssl/*.key
+deploy/docker/ssl/*.crt
+!deploy/docker/ssl/*.example
+
+# Logs
+**/*.log
