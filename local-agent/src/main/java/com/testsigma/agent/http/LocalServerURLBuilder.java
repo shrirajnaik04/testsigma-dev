@@ -107,7 +107,7 @@ public class LocalServerURLBuilder {
    * Test case details URL
    */
   public static String testCaseDetailsURL(Long id, MultiValueMap<String, String> queryParams) {
-    return buildUrlWithParams(getBaseUrl() + "/api/agents/test_cases/" + id, queryParams);
+    return buildUrlWithParams(getBaseUrl() + "/api/agents/test_case/" + id, queryParams);
   }
 
   /**
@@ -121,28 +121,28 @@ public class LocalServerURLBuilder {
    * Runtime data URL
    */
   public static String runTimeDataURL(String variableName, MultiValueMap<String, String> queryParams) {
-    return buildUrlWithParams(getBaseUrl() + "/api/agents/runtime_data/" + variableName, queryParams);
+    return buildUrlWithParams(getBaseUrl() + "/api/agents/run_time_data/" + variableName, queryParams);
   }
 
   /**
    * Runtime new data URL
    */
   public static String runTimeNewDataURL(MultiValueMap<String, String> queryParams) {
-    return buildUrlWithParams(getBaseUrl() + "/api/agents/runtime_data", queryParams);
+    return buildUrlWithParams(getBaseUrl() + "/api/agents/run_time_data/variable", queryParams);
   }
 
   /**
    * WebDriver settings/capabilities URL
    */
   public static String capabilitiesURL(Long environmentResultId) {
-    return getBaseUrl() + "/api/agents/webdriver_settings/" + environmentResultId;
+    return getBaseUrl() + "/api/agents/webdriver-settings/capabilities/" + environmentResultId;
   }
 
   /**
    * WebDriver settings URL
    */
   public static String webDriverSettingsURL() {
-    return getBaseUrl() + "/api/agents/webdriver_settings";
+    return getBaseUrl() + "/api/agents/webdriver-settings";
   }
 
   /**
