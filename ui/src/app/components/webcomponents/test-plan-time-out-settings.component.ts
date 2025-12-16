@@ -23,7 +23,7 @@ export class TestPlanTimeOutSettingsComponent extends BaseComponent implements O
   @Input('environmentId') environmentId: number;
   public disableVisualTesting: Boolean =false;
 
-  public panelOpenState: Boolean = false;
+  public panelOpenState: Boolean = true;
 
   constructor(
     public authGuard: AuthenticationGuard,

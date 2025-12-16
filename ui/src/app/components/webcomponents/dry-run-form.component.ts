@@ -206,6 +206,8 @@ export class DryRunFormComponent extends BaseComponent implements OnInit {
 
   private executeTestPlan() {
     this.normalizeFormValue();
+    // Save the current configuration to localStorage for next time
+    this.saveLastUsedConfiguration();
     this.dryTestPlanService.create(this.testPlan).subscribe((res: TestPlanResult) => {
       this.testCaseResultService.findAll("testPlanResultId:" + res.id + ",iteration:null", "id,desc").subscribe((res: Page<TestCaseResult>) => {
         this.saving = false;
@@ -269,6 +271,10 @@ export class DryRunFormComponent extends BaseComponent implements OnInit {
       this.configuration = this.noneConfiguration;
       this.createExecution();
       this.addFormControls();
+      // Apply last used configuration from localStorage
+      setTimeout(() => {
+        this.applyLastUsedConfiguration();
+      }, 100);
     }
     setTimeout(() => {
       this.refresh = true
@@ -455,6 +461,73 @@ export class DryRunFormComponent extends BaseComponent implements OnInit {
       window.location.href = window.location.origin + buildUrl([InternalRoute.UI, InternalRoute.TD, InternalRoute.TEST_CASE_RESULTS]) + res?.content[0]?.id;
     } else {
       this.router.navigate([InternalRoute.TD, InternalRoute.TEST_CASE_RESULTS, res?.content[0]?.id]);
+    }
+  }
+
+  /**
+   * Saves the current Ad-hoc Run configuration to localStorage for persistence
+   */
+  private saveLastUsedConfiguration() {
+    const configKey = `adhoc_run_config_${this.version?.workspace?.workspaceType}`;
+    const configData = {
+      testPlanLabType: this.dryExecutionForm?.getRawValue()?.testPlanLabType,
+      environmentId: this.dryExecutionForm?.getRawValue()?.environmentId,
+      screenshot: this.dryExecutionForm?.getRawValue()?.screenshot,
+      pageTimeOut: this.dryExecutionForm?.getRawValue()?.pageTimeOut,
+      elementTimeOut: this.dryExecutionForm?.getRawValue()?.elementTimeOut,
+      matchBrowserVersion: this.dryExecutionForm?.getRawValue()?.matchBrowserVersion,
+      testDevices: this.dryExecutionForm?.getRawValue()?.testDevices
+    };
+    localStorage.setItem(configKey, JSON.stringify(configData));
+  }
+
+  /**
+   * Loads the last used Ad-hoc Run configuration from localStorage
+   */
+  private loadLastUsedConfiguration(): any {
+    const configKey = `adhoc_run_config_${this.version?.workspace?.workspaceType}`;
+    const savedConfig = localStorage.getItem(configKey);
+    if (savedConfig) {
+      try {
+        return JSON.parse(savedConfig);
+      } catch (e) {
+        console.warn('Failed to parse saved Ad-hoc Run configuration', e);
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Applies the last used configuration to the form
+   */
+  private applyLastUsedConfiguration() {
+    const lastConfig = this.loadLastUsedConfiguration();
+    if (lastConfig && this.dryExecutionForm) {
+      if (lastConfig.testPlanLabType) {
+        this.dryExecutionForm.controls['testPlanLabType']?.setValue(lastConfig.testPlanLabType);
+      }
+      if (lastConfig.environmentId) {
+        this.dryExecutionForm.controls['environmentId']?.setValue(lastConfig.environmentId);
+        // Fetch and set the environment object for display
+        if (lastConfig.environmentId) {
+          this.environmentService.show(lastConfig.environmentId).subscribe(env => {
+            this.environment = env;
+          }, () => {});
+        }
+      }
+      if (lastConfig.screenshot) {
+        this.dryExecutionForm.controls['screenshot']?.setValue(lastConfig.screenshot);
+      }
+      if (lastConfig.pageTimeOut) {
+        this.dryExecutionForm.controls['pageTimeOut']?.setValue(lastConfig.pageTimeOut);
+      }
+      if (lastConfig.elementTimeOut) {
+        this.dryExecutionForm.controls['elementTimeOut']?.setValue(lastConfig.elementTimeOut);
+      }
+      if (lastConfig.matchBrowserVersion !== undefined) {
+        this.dryExecutionForm.controls['matchBrowserVersion']?.setValue(lastConfig.matchBrowserVersion);
+      }
     }
   }
 }
