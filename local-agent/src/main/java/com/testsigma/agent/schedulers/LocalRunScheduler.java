@@ -29,6 +29,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Scheduler that polls the local server for test executions.
@@ -43,6 +45,10 @@ public class LocalRunScheduler {
   private final LocalAgentConfig agentConfig;
   private final LocalBrowserService browserService;
   private final ApplicationContext applicationContext;
+
+  // Track environment result IDs that are currently being executed to prevent
+  // duplicate executions
+  private final Set<Long> executingEnvironments = ConcurrentHashMap.newKeySet();
 
   /**
    * Scheduled task to poll for executions from the local server.
@@ -124,14 +130,35 @@ public class LocalRunScheduler {
 
   /**
    * Start execution for the given test device entity.
+   * Prevents duplicate executions by tracking currently executing environments.
    */
   private void startExecution(TestDeviceEntity testDeviceEntity) {
     if (testDeviceEntity != null) {
+      Long environmentResultId = testDeviceEntity.getEnvironmentResultId();
+
+      // Check if this environment is already being executed
+      if (executingEnvironments.contains(environmentResultId)) {
+        log.debug("Environment Result ID [" + environmentResultId
+            + "] is already being executed. Skipping duplicate execution.");
+        return;
+      }
+
+      // Add to tracking set before starting execution
+      executingEnvironments.add(environmentResultId);
+
       log.info("Starting execution for Environment ID - " + testDeviceEntity.getId()
-          + ", Environment Result ID - " + testDeviceEntity.getEnvironmentResultId());
+          + ", Environment Result ID - " + environmentResultId);
 
       LocalTestPlanRunTask task = applicationContext.getBean(LocalTestPlanRunTask.class, testDeviceEntity);
-      task.setName("LocalExecutionTask - Environment Result ID [" + testDeviceEntity.getEnvironmentResultId() + "]");
+      task.setName("LocalExecutionTask - Environment Result ID [" + environmentResultId + "]");
+
+      // Set a callback to remove from tracking when execution completes
+      task.setOnCompleteCallback(() -> {
+        executingEnvironments.remove(environmentResultId);
+        log.debug(
+            "Execution completed for Environment Result ID [" + environmentResultId + "]. Removed from tracking.");
+      });
+
       task.start();
     } else {
       log.debug("No executions in queue...");

@@ -189,11 +189,13 @@ Fixed an issue where test executions were not starting when using "Local Devices
 **Problem**: The server was returning `null` for pending test suite results because it was querying for `NOT_EXECUTED` status instead of `QUEUED` status.
 
 **Solution**:
+
 - Updated server repository methods to query by `ResultConstant.QUEUED`
 - Fixed `AgentExecutionService.fetchNextPendingTestCases()` to use correct query methods
 - Updated `LocalTestPlanRunTask` to use field injection for Spring beans (required for prototype-scoped beans)
 
 **Files Changed**:
+
 - `server/src/main/java/com/testsigma/service/AgentExecutionService.java`
 - `server/src/main/java/com/testsigma/repository/TestSuiteResultRepository.java`
 - `server/src/main/java/com/testsigma/repository/TestDeviceResultRepository.java`

@@ -44,6 +44,9 @@ public class LocalTestPlanRunTask extends Thread {
   @Setter
   private String requestId;
 
+  @Setter
+  private Runnable onCompleteCallback;
+
   private EnvironmentRunResult environmentRunResult;
 
   public LocalTestPlanRunTask(TestDeviceEntity environment) {
@@ -149,5 +152,14 @@ public class LocalTestPlanRunTask extends Thread {
   private void cleanup() {
     log.info("Cleaning up execution resources...");
     ThreadContext.clearAll();
+
+    // Notify completion callback if set
+    if (onCompleteCallback != null) {
+      try {
+        onCompleteCallback.run();
+      } catch (Exception e) {
+        log.error("Error in completion callback: {}", e.getMessage(), e);
+      }
+    }
   }
 }
