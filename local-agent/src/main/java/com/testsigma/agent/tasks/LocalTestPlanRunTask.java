@@ -31,24 +31,23 @@ import org.springframework.stereotype.Component;
 public class LocalTestPlanRunTask extends Thread {
 
   private final TestDeviceEntity environment;
-  private final LocalHttpClient httpClient;
-  private final LocalAgentConfig agentConfig;
-  private final LocalAppBridge appBridge;
+
+  @Autowired
+  private LocalHttpClient httpClient;
+
+  @Autowired
+  private LocalAgentConfig agentConfig;
+
+  @Autowired
+  private LocalAppBridge appBridge;
 
   @Setter
   private String requestId;
 
   private EnvironmentRunResult environmentRunResult;
 
-  @Autowired
-  public LocalTestPlanRunTask(TestDeviceEntity environment,
-      LocalHttpClient httpClient,
-      LocalAgentConfig agentConfig,
-      LocalAppBridge appBridge) {
+  public LocalTestPlanRunTask(TestDeviceEntity environment) {
     this.environment = environment;
-    this.httpClient = httpClient;
-    this.agentConfig = agentConfig;
-    this.appBridge = appBridge;
     this.requestId = ThreadContext.get("X-Request-Id");
   }
 

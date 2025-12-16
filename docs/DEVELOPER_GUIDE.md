@@ -472,6 +472,37 @@ set NODE_OPTIONS=--openssl-legacy-provider  # Windows
 export NODE_OPTIONS=--openssl-legacy-provider  # Linux/Mac
 ```
 
+### 7. Test execution not starting with Local Devices (Hybrid Mode)
+
+**Cause:** Server returning null for pending test suite results due to incorrect status query
+
+**Symptoms:**
+- Test shows as "Queued" but never starts executing
+- Browser window doesn't open
+- Agent logs show "No pending test cases found"
+
+**Solution:**
+
+This was fixed in December 2025. The issue was that the server was querying for `NOT_EXECUTED` status instead of `QUEUED` status for Hybrid execution mode.
+
+1. Rebuild the server:
+   ```bash
+   cd server
+   ./mvnw clean package -DskipTests
+   docker-compose up --build testsigma_server
+   ```
+
+2. Rebuild the local-agent:
+   ```bash
+   cd local-agent
+   ./mvnw clean package -DskipTests
+   java -jar target/testsigma-local-agent-1.0.0.jar
+   ```
+
+**Technical Details:**
+- `AgentExecutionService.fetchNextPendingTestCases()` now uses `findPendingTestSuiteResultsByResult()` with `ResultConstant.QUEUED`
+- `LocalTestPlanRunTask` uses field injection (`@Autowired`) for Spring beans instead of constructor injection (required for prototype-scoped beans)
+
 ---
 
 ## Useful Commands
