@@ -60,13 +60,16 @@ public class TestDeviceResultService {
   }
 
   public TestDeviceResult findQueuedHybridEnvironment(Long id) {
-    // Look for tests in CREATED, QUEUED, PRE_FLIGHT or IN_PROGRESS status with
-    // QUEUED result
-    // This handles cases where agent didn't receive the test data on first poll
+    // Look for tests in CREATED, QUEUED, or PRE_FLIGHT status
+    // Note: We DO NOT include IN_PROGRESS here to prevent duplicate execution
+    // pickup.
+    // When an execution is dispatched to an agent, it should be marked as
+    // IN_PROGRESS
+    // in AgentsController.getExecution() before returning to the agent.
     List<TestDeviceResult> results = testDeviceResultRepository.findPendingHybridEnvironments(
         id, TestPlanLabType.Hybrid,
         Arrays.asList(StatusConstant.STATUS_CREATED, StatusConstant.STATUS_QUEUED,
-            StatusConstant.STATUS_PRE_FLIGHT, StatusConstant.STATUS_IN_PROGRESS));
+            StatusConstant.STATUS_PRE_FLIGHT));
     return results.isEmpty() ? null : results.get(0);
   }
 

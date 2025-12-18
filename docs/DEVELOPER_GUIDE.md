@@ -477,6 +477,7 @@ export NODE_OPTIONS=--openssl-legacy-provider  # Linux/Mac
 **Cause:** Server returning null for pending test suite results due to incorrect status query
 
 **Symptoms:**
+
 - Test shows as "Queued" but never starts executing
 - Browser window doesn't open
 - Agent logs show "No pending test cases found"
@@ -486,6 +487,7 @@ export NODE_OPTIONS=--openssl-legacy-provider  # Linux/Mac
 This was fixed in December 2025. The issue was that the server was querying for `NOT_EXECUTED` status instead of `QUEUED` status for Hybrid execution mode.
 
 1. Rebuild the server:
+
    ```bash
    cd server
    ./mvnw clean package -DskipTests
@@ -500,6 +502,7 @@ This was fixed in December 2025. The issue was that the server was querying for 
    ```
 
 **Technical Details:**
+
 - `AgentExecutionService.fetchNextPendingTestCases()` now uses `findPendingTestSuiteResultsByResult()` with `ResultConstant.QUEUED`
 - `LocalTestPlanRunTask` uses field injection (`@Autowired`) for Spring beans instead of constructor injection (required for prototype-scoped beans)
 

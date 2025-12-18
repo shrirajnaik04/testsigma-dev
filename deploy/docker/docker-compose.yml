@@ -29,8 +29,8 @@ services:
     volumes:
       - ./ts_data:/opt/app/ts_data
     environment:
-      - LOCAL_AGENT_URL=${LOCAL_AGENT_URL:-http://host.docker.internal:9494/agent}
-      - IS_DOCKER_ENV=${IS_DOCKER_ENV:-true}
+      - LOCAL_AGENT_URL=${LOCAL_AGENT_URL:-http://localhost:9494/agent}
+      - IS_DOCKER_ENV=${IS_DOCKER_ENV:-false}
       - MYSQL_HOST_NAME=mysql
       - MYSQL_PORT=3306
       - MYSQL_DB_NAME=${MYSQL_DATABASE:-testsigma_opensource}

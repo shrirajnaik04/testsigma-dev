@@ -1,0 +1,1 @@
+const t=async a=>{const r=await new Response(a).blob(),n=new FileReader;return new Promise(e=>{n.onload=()=>e({dataURL:n.result,type:a.type,name:a.name}),n.readAsDataURL(r)})},d=a=>new Promise((r,n)=>{const e=new FileReader;e.onloadend=()=>{var s;const o=(s=e.result)==null?void 0:s.toString().split(",")[1];r(o??"")},e.onerror=n,e.readAsDataURL(a)});export{d as b,t as s};

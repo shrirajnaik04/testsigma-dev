@@ -8,7 +8,7 @@
 package com.testsigma.mapper;
 
 import com.testsigma.dto.AddonNaturalTextActionDTO;
-import com.testsigma.dto.AddonNaturalTextActionParameterEntityDTO;;
+import com.testsigma.dto.AddonNaturalTextActionParameterEntityDTO;
 import com.testsigma.dto.AddonPluginTestDataFunctionDTO;
 import com.testsigma.dto.AddonPluginTestDataFunctionParameterEntityDTO;
 import com.testsigma.dto.export.CloudTestDataFunction;
@@ -21,9 +21,7 @@ import org.mapstruct.*;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE,
-  nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
-  nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE, nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
 public interface AddonMapper {
   AddonNaturalTextActionDTO map(AddonNaturalTextAction addonNaturalTextAction);
 
@@ -37,7 +35,8 @@ public interface AddonMapper {
 
   List<AddonNaturalTextActionParameterEntityDTO> mapParamsEntity(List<AddonNaturalTextActionParameter> parameters);
 
-  List<AddonPluginTestDataFunctionParameterEntityDTO> mapTDFParamsEntity(List<AddonPluginTestDataFunctionParameter> parameters);
+  List<AddonPluginTestDataFunctionParameterEntityDTO> mapTDFParamsEntity(
+      List<AddonPluginTestDataFunctionParameter> parameters);
 
   @Mapping(target = "workspaceType", expression = "java(actionRequest.getWorkspaceType().getWorkspaceType())")
   AddonNaturalTextAction mapAction(AddonNaturalTextActionRequest actionRequest);

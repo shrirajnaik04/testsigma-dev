@@ -23,9 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping(value = "/os_recorder/test_data", consumes = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/os_recorder/test_data", produces = MediaType.APPLICATION_JSON_VALUE)
 @Log4j2
-@RequiredArgsConstructor(onConstructor = @__({@Autowired}))
+@RequiredArgsConstructor(onConstructor = @__({ @Autowired }))
 public class TestDataProfilesRecorderController {
     private final TestDataProfileService service;
     private final TestDataMapper testDataMapper;

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Testsigma Extension Test</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        max-width: 800px;
+        margin: 50px auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        color: #333;
+        margin-top: 0;
+      }
+      h2 {
+        color: #555;
+        margin-top: 0;
+      }
+      .status {
+        padding: 10px;
+        border-radius: 4px;
+        margin: 10px 0;
+      }
+      .success {
+        background: #d4edda;
+        color: #155724;
+      }
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .warning {
+        background: #fff3cd;
+        color: #856404;
+      }
+      .info {
+        background: #d1ecf1;
+        color: #0c5460;
+      }
+      button {
+        background: #6366f1;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      button:hover {
+        background: #4f46e5;
+      }
+      pre {
+        background: #1e1e1e;
+        color: #d4d4d4;
+        padding: 15px;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-size: 12px;
+      }
+      .log-entry {
+        padding: 5px 10px;
+        border-bottom: 1px solid #eee;
+        font-family: monospace;
+        font-size: 12px;
+      }
+      #logContainer {
+        max-height: 300px;
+        overflow-y: auto;
+        background: #fafafa;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🧪 Testsigma Extension Diagnostics</h1>
+
+    <div class="card">
+      <h2>Extension Communication Test</h2>
+      <p>
+        Click the button below to test if the Testsigma extension is loaded and
+        responding:
+      </p>
+      <button onclick="testExtension()">Test Extension (ts_14 → ts_15)</button>
+      <button onclick="launchRecorder()">Launch Recorder (ts_1)</button>
+      <button onclick="clearLogs()">Clear Logs</button>
+      <div id="extensionStatus" class="status info">
+        Click "Test Extension" to check status
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Message Log</h2>
+      <div id="logContainer"></div>
+    </div>
+
+    <div class="card">
+      <h2>Manual Test Commands</h2>
+      <p>You can also run these commands in the browser console (F12):</p>
+      <pre>
+// Test 1: Ping the extension
+window.postMessage({
+    from: 'testsigma_web',
+    type: 'ts_14',
+    content: 'Get installed status'
+}, '*');
+
+// Test 2: Launch recorder with OS/self-hosted config
+window.postMessage({
+    from: 'testsigma_web',
+    type: 'ts_1',
+    content: 'Start Recording',
+    baseUrl: 'http://localhost:9090',  // Your test URL
+    source: 'OS',
+    serverUrl: 'http://localhost:8080',  // Your Testsigma server
+    version_id: 1,
+    test_case_id: 1,
+    applicationType: 'WebApplication'
+}, '*');
+        </pre
+      >
+    </div>
+
+    <div class="card">
+      <h2>Troubleshooting Checklist</h2>
+      <ul>
+        <li>✅ Extension loaded at <code>chrome://extensions/</code></li>
+        <li>✅ Developer mode enabled</li>
+        <li>✅ Extension shows no errors (check the "Errors" button)</li>
+        <li>✅ Service worker is active (check the "service worker" link)</li>
+        <li>✅ Page was refreshed AFTER loading the extension</li>
+        <li>
+          ✅ Content script loaded (check DevTools → Sources → Content scripts)
+        </li>
+      </ul>
+    </div>
+
+    <script>
+      const logContainer = document.getElementById("logContainer");
+      const statusDiv = document.getElementById("extensionStatus");
+      let responseReceived = false;
+
+      function log(message, type = "info") {
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        entry.style.color =
+          type === "error"
+            ? "#dc3545"
+            : type === "success"
+            ? "#28a745"
+            : type === "warning"
+            ? "#ffc107"
+            : "#333";
+        entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+        logContainer.insertBefore(entry, logContainer.firstChild);
+      }
+
+      function clearLogs() {
+        logContainer.innerHTML = "";
+        log("Logs cleared");
+      }
+
+      // Listen for all window messages
+      window.addEventListener("message", (event) => {
+        if (event.source !== window) return;
+
+        const data = event.data;
+
+        // Handle debug messages from extension
+        if (data.type === "ts_debug" && data.from === "testsigma_extension") {
+          log(`🔍 DEBUG: ${data.content}`, "warning");
+          return;
+        }
+
+        log(`Received: ${JSON.stringify(data)}`, "info");
+
+        // Check for extension response
+        if (data.type === "ts_15") {
+          responseReceived = true;
+          statusDiv.className = "status success";
+          statusDiv.innerHTML = `
+                    <strong>✅ Extension is installed and responding!</strong><br>
+                    Version: ${data.version || "unknown"}<br>
+                    From: ${data.from || "extension"}
+                `;
+          log("Extension response received (ts_15)!", "success");
+        }
+
+        // Check for recorder started
+        if (data.type === "ts_58" || data.content === "Recorder Started") {
+          log("🎬 Recorder Started (ts_58)!", "success");
+          statusDiv.className = "status success";
+          statusDiv.innerHTML = `<strong>✅ Recorder started!</strong> Check if widget is visible...`;
+        }
+
+        // Check for recorder stopped
+        if (data.type === "ts_2" || data.content === "Stop Recording") {
+          log("🛑 Recorder Stopped (ts_2)", "warning");
+        }
+      });
+
+      function testExtension() {
+        responseReceived = false;
+        statusDiv.className = "status info";
+        statusDiv.textContent = "Sending ping to extension...";
+
+        log("Sending ts_14 ping to extension...", "info");
+
+        window.postMessage(
+          {
+            from: "testsigma_web",
+            type: "ts_14",
+            content: "Get installed status",
+          },
+          "*"
+        );
+
+        // Check for response after timeout
+        setTimeout(() => {
+          if (!responseReceived) {
+            statusDiv.className = "status error";
+            statusDiv.innerHTML = `
+                        <strong>❌ No response from extension</strong><br>
+                        Possible issues:<br>
+                        • Extension not loaded<br>
+                        • Content script not running on this page<br>
+                        • Page needs to be refreshed after loading extension
+                    `;
+            log("No response received after 3 seconds", "error");
+          }
+        }, 3000);
+      }
+
+      function launchRecorder() {
+        log("Sending ts_1 launch command...", "info");
+
+        const serverUrl = prompt(
+          "Enter your Testsigma server URL:",
+          "http://localhost:8080"
+        );
+        if (!serverUrl) return;
+
+        const testUrl = prompt(
+          "Enter the URL to test:",
+          "http://localhost:9090"
+        );
+        if (!testUrl) return;
+
+        window.postMessage(
+          {
+            from: "testsigma_web",
+            type: "ts_1",
+            content: "Start Recording",
+            baseUrl: testUrl,
+            source: "OS",
+            serverUrl: serverUrl,
+            version_id: 1,
+            test_case_id: 1,
+            applicationType: "WebApplication",
+            isNewUI: true,
+          },
+          "*"
+        );
+
+        statusDiv.className = "status warning";
+        statusDiv.textContent =
+          "Recorder launch command sent. Check if the recorder widget appears...";
+      }
+
+      // Initial log
+      log("Extension test page loaded. Ready for testing.", "info");
+    </script>
+  </body>
+</html>

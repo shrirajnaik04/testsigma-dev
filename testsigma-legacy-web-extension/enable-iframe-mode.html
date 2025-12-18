@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Enable Iframe Recorder Mode</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        color: #4f46e5;
+        margin-bottom: 20px;
+      }
+      .status {
+        padding: 15px;
+        border-radius: 5px;
+        margin: 20px 0;
+      }
+      .status.success {
+        background: #d1fae5;
+        color: #065f46;
+      }
+      .status.error {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .status.info {
+        background: #e0e7ff;
+        color: #3730a3;
+      }
+      button {
+        background: #4f46e5;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      button:hover {
+        background: #4338ca;
+      }
+      button.secondary {
+        background: #6b7280;
+      }
+      button.secondary:hover {
+        background: #4b5563;
+      }
+      pre {
+        background: #1f2937;
+        color: #e5e7eb;
+        padding: 15px;
+        border-radius: 5px;
+        overflow-x: auto;
+        font-size: 12px;
+      }
+      .note {
+        font-size: 14px;
+        color: #6b7280;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🎬 Testsigma Recorder Mode</h1>
+
+      <p>
+        The Picture-in-Picture (PiP) widget may not work on all pages. Enable
+        <strong>Iframe Recorder Mode</strong> to display the recorder widget as
+        an embedded iframe on the page instead.
+      </p>
+
+      <div id="status" class="status info">Checking current settings...</div>
+
+      <div style="margin: 20px 0">
+        <button id="enableBtn" onclick="enableIframeMode()">
+          Enable Iframe Mode
+        </button>
+        <button id="disableBtn" class="secondary" onclick="disableIframeMode()">
+          Disable (Use PiP)
+        </button>
+        <button class="secondary" onclick="checkStatus()">Check Status</button>
+      </div>
+
+      <h3>Current Storage Values:</h3>
+      <pre id="storage">Loading...</pre>
+
+      <div class="note">
+        <strong>Note:</strong> After changing settings, reload the Testsigma UI
+        and the target webpage before launching the recorder.
+      </div>
+    </div>
+
+    <script>
+      // Key used by the extension for feature flags
+      const FEATURE_FLAGS_KEY = "feature_flags";
+
+      function showStatus(message, type) {
+        const status = document.getElementById("status");
+        status.textContent = message;
+        status.className = "status " + type;
+      }
+
+      function showStorage(data) {
+        document.getElementById("storage").textContent = JSON.stringify(
+          data,
+          null,
+          2
+        );
+      }
+
+      async function getFeatureFlags() {
+        return new Promise((resolve) => {
+          chrome.storage.local.get([FEATURE_FLAGS_KEY], (result) => {
+            if (result[FEATURE_FLAGS_KEY]) {
+              try {
+                const parsed = JSON.parse(result[FEATURE_FLAGS_KEY]);
+                resolve(parsed);
+              } catch (e) {
+                resolve(result[FEATURE_FLAGS_KEY]);
+              }
+            } else {
+              resolve(null);
+            }
+          });
+        });
+      }
+
+      async function setFeatureFlags(flags) {
+        return new Promise((resolve) => {
+          const data = {};
+          data[FEATURE_FLAGS_KEY] = JSON.stringify(flags);
+          chrome.storage.local.set(data, () => {
+            resolve();
+          });
+        });
+      }
+
+      async function enableIframeMode() {
+        try {
+          let flags = await getFeatureFlags();
+          if (!flags || !flags.value) {
+            flags = {
+              value: {
+                INSPECT_POPOVER: true,
+                DISABLE_MOUSE_SCROLL: false,
+                SHOW_IFRAME_RECORDER: true,
+              },
+            };
+          } else {
+            flags.value.SHOW_IFRAME_RECORDER = true;
+          }
+
+          await setFeatureFlags(flags);
+          showStatus(
+            "✅ Iframe Recorder Mode ENABLED! Reload Testsigma and target page.",
+            "success"
+          );
+          await checkStatus();
+        } catch (e) {
+          showStatus("❌ Error: " + e.message, "error");
+        }
+      }
+
+      async function disableIframeMode() {
+        try {
+          let flags = await getFeatureFlags();
+          if (flags && flags.value) {
+            flags.value.SHOW_IFRAME_RECORDER = false;
+            await setFeatureFlags(flags);
+          }
+          showStatus(
+            "⚠️ Iframe Mode DISABLED. Will use PiP mode (may not work on all pages).",
+            "info"
+          );
+          await checkStatus();
+        } catch (e) {
+          showStatus("❌ Error: " + e.message, "error");
+        }
+      }
+
+      async function checkStatus() {
+        try {
+          const flags = await getFeatureFlags();
+
+          // Get all storage for display
+          chrome.storage.local.get(null, (all) => {
+            showStorage(all);
+          });
+
+          if (
+            flags &&
+            flags.value &&
+            flags.value.SHOW_IFRAME_RECORDER === true
+          ) {
+            showStatus("✅ Iframe Recorder Mode is ENABLED", "success");
+          } else {
+            showStatus(
+              "⚠️ Iframe Recorder Mode is DISABLED (using PiP mode)",
+              "info"
+            );
+          }
+        } catch (e) {
+          showStatus("❌ Error reading settings: " + e.message, "error");
+        }
+      }
+
+      // Check status on load
+      checkStatus();
+    </script>
+  </body>
+</html>
