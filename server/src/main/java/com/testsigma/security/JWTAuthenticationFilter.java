@@ -39,19 +39,42 @@ import java.util.UUID;
 public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFilter {
 
   private final RequestMatcher sessionRequestMatcher = new AntPathRequestMatcher(URLConstants.SESSION_RESOURCE_URL,
-    HttpMethod.GET.toString());
+      HttpMethod.GET.toString());
   private final RequestMatcher loginRequestMatcher = new AntPathRequestMatcher(URLConstants.LOGIN_URL,
-    HttpMethod.POST.toString());
+      HttpMethod.POST.toString());
   private final RequestMatcher apiRequestMatcher = new AntPathRequestMatcher(URLConstants.API_BASE_URL + "/**");
-  private final RequestMatcher presignedStorageRequestMatcher = new AntPathRequestMatcher(URLConstants.PRESIGNED_BASE_URL + "/**");
-  private final RequestMatcher agentApiRequestMatcher = new AntPathRequestMatcher(URLConstants.AGENT_API_BASE_URL + "/**");
+  private final RequestMatcher presignedStorageRequestMatcher = new AntPathRequestMatcher(
+      URLConstants.PRESIGNED_BASE_URL + "/**");
+  private final RequestMatcher agentApiRequestMatcher = new AntPathRequestMatcher(
+      URLConstants.AGENT_API_BASE_URL + "/**");
   private final RequestMatcher oauthRequestMatcher = new AntPathRequestMatcher(URLConstants.OAUTH2_BASE_URL + "/**");
-  private final RequestMatcher agentCertificateMatcher = new AntPathRequestMatcher(URLConstants.AGENT_CERTIFICATE_URL + "/**");
+  private final RequestMatcher agentCertificateMatcher = new AntPathRequestMatcher(
+      URLConstants.AGENT_CERTIFICATE_URL + "/**");
   private final RequestMatcher serverRequestMatcher = new AntPathRequestMatcher("/servers");
   private final RequestMatcher onboardingMatcher = new AntPathRequestMatcher("/onboarding/**");
   private final RequestMatcher authConfigMatcher = new AntPathRequestMatcher("/auth_config");
   private final RequestMatcher localAgentMatcher = new AntPathRequestMatcher("/local/agents/**");
-
+  private final RequestMatcher recorderSessionsMatcher = new AntPathRequestMatcher("/os_recorder/sessions",
+      HttpMethod.GET.toString());
+  private final RequestMatcher nlpTemplatesMatcher = new AntPathRequestMatcher("/nlp_templates/**");
+  private final RequestMatcher recorderNlpTemplatesMatcher = new AntPathRequestMatcher(
+      "/os_recorder/**/nlp_templates/**");
+  private final RequestMatcher recorderNlpTemplatesMatcher2 = new AntPathRequestMatcher(
+      "/os_recorder/nlp_templates/**");
+  private final RequestMatcher recorderTestStepsMatcher = new AntPathRequestMatcher("/os_recorder/**/test_steps/**");
+  private final RequestMatcher recorderElementsMatcher = new AntPathRequestMatcher("/os_recorder/**/elements/**");
+  private final RequestMatcher recorderRecorderAssetsMatcher = new AntPathRequestMatcher(
+      "/os_recorder/recorder_assets/**");
+  private final RequestMatcher recorderApplicationVersionsMatcher = new AntPathRequestMatcher(
+      "/os_recorder/**/application_versions/**");
+  private final RequestMatcher recorderScreenNamesMatcher = new AntPathRequestMatcher(
+      "/os_recorder/**/screen_names/**");
+  private final RequestMatcher recorderUploadsMatcher = new AntPathRequestMatcher("/os_recorder/**/uploads/**");
+  private final RequestMatcher recorderTestCasesMatcher = new AntPathRequestMatcher("/os_recorder/**/test_cases/**");
+  private final RequestMatcher recorderPreferencesMatcher = new AntPathRequestMatcher(
+      "/os_recorder/recorder_preferences/**");
+  private final RequestMatcher recorderKibbutzMatcher = new AntPathRequestMatcher("/os_recorder/kibbutz/**");
+  private final RequestMatcher recorderAllMatcher = new AntPathRequestMatcher("/os_recorder/**");
 
   @Autowired
   AuthenticationManager authenticationManager;
@@ -63,7 +86,6 @@ public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFil
   UserPreferenceService userPreferenceService;
   @Autowired
   JWTTokenService tokenService;
-
 
   @Value("#{new Boolean('${server.servlet.session.cookie.http-only}')}")
   private Boolean httpOnly;
@@ -77,15 +99,15 @@ public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFil
 
   @Override
   public Authentication attemptAuthentication(HttpServletRequest request, HttpServletResponse response)
-    throws AuthenticationException, IOException {
+      throws AuthenticationException, IOException {
 
     Authentication auth = null;
     String jwtCookie = getJWTCookieValue(request);
     if (jwtCookie != null) {
       log.info("Identified authentication to be JWT Cookie...processing it for authentication");
       AuthUser authUser = jwtTokenService.parseAuthToken(jwtCookie);
-      if((authUser != null)
-        && ObjectUtils.defaultIfNull(tokenService.getServerUuid(), "").equals(authUser.getServerUuid())) {
+      if ((authUser != null)
+          && ObjectUtils.defaultIfNull(tokenService.getServerUuid(), "").equals(authUser.getServerUuid())) {
         auth = new UsernamePasswordAuthenticationToken(authUser, null, authUser.getAuthorities());
       }
     } else if (isSessionRequest(request)) {
@@ -137,10 +159,65 @@ public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFil
   @Override
   protected boolean requiresAuthentication(HttpServletRequest request, HttpServletResponse response) {
     return super.requiresAuthentication(request, response) && !isLoginRequest(request)
-      && !isAPIRequest(request) && !isAgentAPIRequest(request)
-      && !isOAuth2LoginRequest(request) && !isAgentCertificateRequest(request)
-      && !isPresignedStorageRequest(request) && !isAuthConfigRequest(request) && !isServerRequest(request) &&
-      !isOnboardingRequest(request) && !isLocalAgentRequest(request);
+        && !isAPIRequest(request) && !isAgentAPIRequest(request)
+        && !isOAuth2LoginRequest(request) && !isAgentCertificateRequest(request)
+        && !isPresignedStorageRequest(request) && !isAuthConfigRequest(request) && !isServerRequest(request) &&
+        !isOnboardingRequest(request) && !isLocalAgentRequest(request) && !isRecorderSessionsRequest(request)
+        && !isRecorderNlpTemplatesRequest(request) && !isRecorderTestStepsRequest(request)
+        && !isRecorderElementsRequest(request) && !isRecorderRecorderAssetsRequest(request)
+        && !isRecorderApplicationVersionsRequest(request) && !isRecorderScreenNamesRequest(request)
+        && !isRecorderUploadsRequest(request) && !isRecorderTestCasesRequest(request)
+        && !isRecorderPreferencesRequest(request) && !isRecorderKibbutzRequest(request)
+        && !isRecorderAllRequest(request);
+  }
+
+  private boolean isRecorderAllRequest(HttpServletRequest request) {
+    return recorderAllMatcher.matches(request);
+  }
+
+  private boolean isRecorderPreferencesRequest(HttpServletRequest request) {
+    return recorderPreferencesMatcher.matches(request);
+  }
+
+  private boolean isRecorderKibbutzRequest(HttpServletRequest request) {
+    return recorderKibbutzMatcher.matches(request);
+  }
+
+  private boolean isRecorderNlpTemplatesRequest(HttpServletRequest request) {
+    return nlpTemplatesMatcher.matches(request) || recorderNlpTemplatesMatcher.matches(request)
+        || recorderNlpTemplatesMatcher2.matches(request);
+  }
+
+  private boolean isRecorderTestStepsRequest(HttpServletRequest request) {
+    return recorderTestStepsMatcher.matches(request);
+  }
+
+  private boolean isRecorderElementsRequest(HttpServletRequest request) {
+    return recorderElementsMatcher.matches(request);
+  }
+
+  private boolean isRecorderRecorderAssetsRequest(HttpServletRequest request) {
+    return recorderRecorderAssetsMatcher.matches(request);
+  }
+
+  private boolean isRecorderApplicationVersionsRequest(HttpServletRequest request) {
+    return recorderApplicationVersionsMatcher.matches(request);
+  }
+
+  private boolean isRecorderScreenNamesRequest(HttpServletRequest request) {
+    return recorderScreenNamesMatcher.matches(request);
+  }
+
+  private boolean isRecorderUploadsRequest(HttpServletRequest request) {
+    return recorderUploadsMatcher.matches(request);
+  }
+
+  private boolean isRecorderTestCasesRequest(HttpServletRequest request) {
+    return recorderTestCasesMatcher.matches(request);
+  }
+
+  private boolean isRecorderSessionsRequest(HttpServletRequest request) {
+    return recorderSessionsMatcher.matches(request);
   }
 
   private boolean isOnboardingRequest(HttpServletRequest request) {
@@ -189,6 +266,16 @@ public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFil
 
   private String getJWTCookieValue(HttpServletRequest request) {
     String cookieValue = null;
+
+    // First, check for Authorization header (for API clients like Chrome extension)
+    String authHeader = request.getHeader("Authorization");
+    if (authHeader != null && authHeader.startsWith("Bearer ")) {
+      cookieValue = authHeader.substring(7); // Remove "Bearer " prefix
+      log.debug("Found JWT token in Authorization header");
+      return cookieValue;
+    }
+
+    // Fall back to cookie-based auth
     Cookie[] cookies = request.getCookies();
     if (cookies != null) {
       for (Cookie cookie : cookies) {
@@ -202,7 +289,7 @@ public class JWTAuthenticationFilter extends AbstractAuthenticationProcessingFil
 
   @Override
   protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
-                                          Authentication authResult) throws IOException, ServletException {
+      Authentication authResult) throws IOException, ServletException {
 
     if (authResult != null) {
       SecurityContext context = SecurityContextHolder.createEmptyContext();

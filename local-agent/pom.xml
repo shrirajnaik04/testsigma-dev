@@ -101,6 +101,13 @@
       <artifactId>SystemTray</artifactId>
       <version>3.17</version>
     </dependency>
+
+    <!-- Playwright for reliable browser launching -->
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>1.40.0</version>
+    </dependency>
   </dependencies>
 
   <build>

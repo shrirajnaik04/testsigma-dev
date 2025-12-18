@@ -37,7 +37,7 @@ public class ApplicationVersionsController {
 
     @GetMapping
     public Page<ApplicationVersionDTO> index(VersionSpecificationsBuilder builder,
-                                             Pageable pageable) {
+            Pageable pageable) {
         log.info("Request /os_recorder/application_versions");
         Long workspaceId = null;
         for (SearchCriteria param : builder.params) {
@@ -46,7 +46,16 @@ public class ApplicationVersionsController {
             }
         }
         Page<WorkspaceVersion> versions = workspaceVersionService.findByWorkspaceId(workspaceId, pageable);
-        List<ApplicationVersionDTO> dtos = applicationMapper.mapApplicationVersionDTOs(workspaceVersionMapper.map(versions.getContent()));
+        List<ApplicationVersionDTO> dtos = applicationMapper
+                .mapApplicationVersionDTOs(workspaceVersionMapper.map(versions.getContent()));
         return new PageImpl<>(dtos, pageable, versions.getTotalElements());
+    }
+
+    @GetMapping(path = "/{id}")
+    public ApplicationVersionDTO show(@PathVariable("id") Long id) throws ResourceNotFoundException {
+        log.info("Request /os_recorder/application_versions/{}", id);
+        WorkspaceVersion version = workspaceVersionService.find(id);
+        WorkspaceVersionDTO dto = workspaceVersionMapper.map(version);
+        return applicationMapper.mapApplicationVersionDTO(dto);
     }
 }

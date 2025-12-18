@@ -163,12 +163,43 @@ The agent exposes the following REST endpoints:
 - Ensure the browser is installed in standard location
 - Try the refresh endpoint: `POST /agent/api/agent/browsers/refresh`
 
+### Test execution not starting / Browser window not opening
+
+This issue was fixed in the December 2025 update. The fix involved:
+
+1. **Server-side**: Updated `AgentExecutionService` to use `ResultConstant.QUEUED` queries for Hybrid execution type
+2. **Repository updates**: Added `findPendingTestSuiteResultsByResult` and similar methods to correctly fetch queued test entities
+3. **Local Agent**: Fixed Spring bean injection pattern in `LocalTestPlanRunTask` to use field injection for Spring-managed beans
+
+If you encounter this issue, ensure both the server and local-agent are rebuilt with the latest changes.
+
 ### Logs
 
 Logs are written to:
 
 - Console output
 - `~/.testsigma-local-agent/logs/local-agent.log`
+
+## Recent Changes (December 2025)
+
+### Hybrid Execution Fix
+
+Fixed an issue where test executions were not starting when using "Local Devices" (Hybrid execution mode):
+
+**Problem**: The server was returning `null` for pending test suite results because it was querying for `NOT_EXECUTED` status instead of `QUEUED` status.
+
+**Solution**:
+
+- Updated server repository methods to query by `ResultConstant.QUEUED`
+- Fixed `AgentExecutionService.fetchNextPendingTestCases()` to use correct query methods
+- Updated `LocalTestPlanRunTask` to use field injection for Spring beans (required for prototype-scoped beans)
+
+**Files Changed**:
+
+- `server/src/main/java/com/testsigma/service/AgentExecutionService.java`
+- `server/src/main/java/com/testsigma/repository/TestSuiteResultRepository.java`
+- `server/src/main/java/com/testsigma/repository/TestDeviceResultRepository.java`
+- `local-agent/src/main/java/com/testsigma/agent/tasks/LocalTestPlanRunTask.java`
 
 ## License
 

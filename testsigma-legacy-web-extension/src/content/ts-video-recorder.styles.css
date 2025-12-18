@@ -1,0 +1,90 @@
+#ts-recorder-widget {
+  position: fixed;
+  z-index: 2147483647;
+  max-height: calc(100% - 100px);
+  max-width: 94%;
+  height: 760px;
+  width: 500px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+}
+
+#ts-recorder-widget.widget-video-recorder {
+  box-shadow: 0px 25.6px 57.6px 0px rgba(0, 0, 0, 0.22),
+    0px 4.8px 14.4px 0px rgba(0, 0, 0, 0.18);
+}
+
+#ts-recorder-widget.widget-video-recorder {
+  box-shadow: none;
+  height: 100px;
+  width: 300px;
+  left: 50% !important;
+  transform: translate(-50%);
+  top: unset !important;
+  bottom: 0px;
+}
+
+#ts-video-recorder-frame {
+  border: none;
+  width: 100% !important;
+  min-height: auto;
+  min-width: auto;
+  animation-fill-mode: forwards;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  color-scheme: none;
+  height: 100%;
+}
+
+#ts-recorder-widget.widget-video-recorder > #ts-video-recorder-frame {
+  display: block;
+  animation-fill-mode: forwards;
+}
+
+#ts-video-recorder-frame body {
+  margin: 0;
+}
+
+@keyframes openWidget {
+  from {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0%);
+  }
+}
+
+@keyframes closeWidget {
+  from {
+    transform: translateY(0%);
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes showFab {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+@keyframes hideFab {
+  from {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}

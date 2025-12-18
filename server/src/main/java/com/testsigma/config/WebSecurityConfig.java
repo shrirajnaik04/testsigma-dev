@@ -4,7 +4,6 @@
  *****************************************************************************/
 package com.testsigma.config;
 
-
 import com.testsigma.security.AjaxLoginFailureHandler;
 import com.testsigma.security.AjaxLoginSuccessHandler;
 import com.testsigma.security.JWTAuthenticationFilter;
@@ -130,53 +129,59 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
   private ClientRegistration googleClientRegistration() {
 
     String googleClientId = StringUtils.defaultIfEmpty(additionalPropertiesConfig.getGoogleClientId(),
-      authenticationConfigProperties.getGoogleOAuthClientID());
+        authenticationConfigProperties.getGoogleOAuthClientID());
     String googleClientSecret = StringUtils.defaultIfEmpty(additionalPropertiesConfig.getGoogleClientSecret(),
-      authenticationConfigProperties.getGoogleOAuthClientSecret());
+        authenticationConfigProperties.getGoogleOAuthClientSecret());
 
     return CommonOAuth2Provider.GOOGLE.getBuilder("google")
-      .clientId(googleClientId)
-      .clientSecret(googleClientSecret)
-      .build();
+        .clientId(googleClientId)
+        .clientSecret(googleClientSecret)
+        .build();
   }
-
 
   @Override
   public void configure(WebSecurity web) {
     web.ignoring()
-      .antMatchers(HttpMethod.GET, URLConstants.SESSION_RESOURCE_URL)
-      .antMatchers((URLConstants.AGENT_CERTIFICATE_URL + URLConstants.ALL_SUB_URLS))
-      .antMatchers(URLConstants.ASSETS_URL)
-      .antMatchers("/servers")
-      .antMatchers("/auth_config")
-      .antMatchers("/onboarding/**")
-      .antMatchers("/local/agents/**");
+        .antMatchers(HttpMethod.GET, URLConstants.SESSION_RESOURCE_URL)
+        .antMatchers(HttpMethod.GET, "/os_recorder/sessions")
+        .antMatchers("/nlp_templates/**")
+        .antMatchers("/os_recorder/**/nlp_templates/**")
+        .antMatchers("/os_recorder/nlp_templates/**")
+        .antMatchers("/os_recorder/**/test_steps/**")
+        .antMatchers("/os_recorder/**/elements/**")
+        .antMatchers("/os_recorder/recorder_assets/**")
+        .antMatchers("/os_recorder/**/application_versions/**")
+        .antMatchers("/os_recorder/**/screen_names/**")
+        .antMatchers("/os_recorder/**/uploads/**")
+        .antMatchers("/os_recorder/**/test_cases/**")
+        .antMatchers("/os_recorder/recorder_preferences/**")
+        .antMatchers("/os_recorder/kibbutz/**")
+        // Catch-all for any other /os_recorder paths
+        .antMatchers("/os_recorder/**")
+        .antMatchers((URLConstants.AGENT_CERTIFICATE_URL + URLConstants.ALL_SUB_URLS))
+        .antMatchers(URLConstants.ASSETS_URL)
+        .antMatchers("/servers")
+        .antMatchers("/auth_config")
+        .antMatchers("/onboarding/**")
+        .antMatchers("/local/agents/**");
   }
 
   @Override
   protected void configure(HttpSecurity http) throws Exception {
     configureOauth2LoginHandlers(
-      configureFilters(
-        configureLoginHandlers(
-          configureLogoutHandlers(
-            configureExceptionHandling(
-              configureUrlAuthorizations(
-                configureCsrf(
-                  configureCors(
-                    basicConfig(http)
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    );
+        configureFilters(
+            configureLoginHandlers(
+                configureLogoutHandlers(
+                    configureExceptionHandling(
+                        configureUrlAuthorizations(
+                            configureCsrf(
+                                configureCors(
+                                    basicConfig(http)))))))));
   }
 
   private HttpSecurity basicConfig(HttpSecurity http) throws Exception {
     return http.headers().frameOptions().disable().and()
-      .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and();
+        .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and();
   }
 
   private HttpSecurity configureCors(HttpSecurity http) throws Exception {
@@ -189,11 +194,26 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
   private HttpSecurity configureUrlAuthorizations(HttpSecurity http) throws Exception {
     return http.authorizeRequests().antMatchers(URLConstants.ASSETS_URL).permitAll()
-      .antMatchers(URLConstants.AGENT_CERTIFICATE_URL + URLConstants.ALL_SUB_URLS).permitAll()
-      .antMatchers(HttpMethod.POST, URLConstants.LOGIN_URL).permitAll()
-      .antMatchers(HttpMethod.GET, URLConstants.SESSION_RESOURCE_URL).permitAll()
-      .antMatchers(URLConstants.ALL_URLS).access("isFullyAuthenticated()")
-      .antMatchers(URLConstants.ALL_URLS).authenticated().and();
+        .antMatchers(URLConstants.AGENT_CERTIFICATE_URL + URLConstants.ALL_SUB_URLS).permitAll()
+        .antMatchers(HttpMethod.POST, URLConstants.LOGIN_URL).permitAll()
+        .antMatchers(HttpMethod.GET, URLConstants.SESSION_RESOURCE_URL).permitAll()
+        .antMatchers(HttpMethod.GET, "/os_recorder/sessions").permitAll()
+        .antMatchers("/nlp_templates/**").permitAll()
+        .antMatchers("/os_recorder/**/nlp_templates/**").permitAll()
+        .antMatchers("/os_recorder/nlp_templates/**").permitAll()
+        .antMatchers("/os_recorder/**/test_steps/**").permitAll()
+        .antMatchers("/os_recorder/**/elements/**").permitAll()
+        .antMatchers("/os_recorder/recorder_assets/**").permitAll()
+        .antMatchers("/os_recorder/**/application_versions/**").permitAll()
+        .antMatchers("/os_recorder/**/screen_names/**").permitAll()
+        .antMatchers("/os_recorder/**/uploads/**").permitAll()
+        .antMatchers("/os_recorder/**/test_cases/**").permitAll()
+        .antMatchers("/os_recorder/recorder_preferences/**").permitAll()
+        .antMatchers("/os_recorder/kibbutz/**").permitAll()
+        // Catch-all for any other /os_recorder paths
+        .antMatchers("/os_recorder/**").permitAll()
+        .antMatchers(URLConstants.ALL_URLS).access("isFullyAuthenticated()")
+        .antMatchers(URLConstants.ALL_URLS).authenticated().and();
   }
 
   private HttpSecurity configureExceptionHandling(HttpSecurity http) throws Exception {
@@ -202,33 +222,33 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
   private HttpSecurity configureLogoutHandlers(HttpSecurity http) throws Exception {
     return http.logout()
-      .logoutRequestMatcher(new AntPathRequestMatcher(URLConstants.LOGOUT_URL, HttpMethod.GET.name()))
-      .logoutSuccessHandler((new HttpStatusReturningLogoutSuccessHandler(HttpStatus.OK)))
-      .deleteCookies(JSESSIONID_COOKIE)
-      .deleteCookies(JWTTokenService.JWT_COOKIE_NAME).invalidateHttpSession(true).and();
+        .logoutRequestMatcher(new AntPathRequestMatcher(URLConstants.LOGOUT_URL, HttpMethod.GET.name()))
+        .logoutSuccessHandler((new HttpStatusReturningLogoutSuccessHandler(HttpStatus.OK)))
+        .deleteCookies(JSESSIONID_COOKIE)
+        .deleteCookies(JWTTokenService.JWT_COOKIE_NAME).invalidateHttpSession(true).and();
   }
 
   private HttpSecurity configureLoginHandlers(HttpSecurity http) throws Exception {
     return http.anonymous().disable().apply(ajaxLogin()).loginPage(URLConstants.LOGIN_URL)
-      .successHandler(ajaxLoginSuccessHandler()).failureHandler(ajaxLoginFailureHandler()).and();
+        .successHandler(ajaxLoginSuccessHandler()).failureHandler(ajaxLoginFailureHandler()).and();
   }
 
   private HttpSecurity configureFilters(HttpSecurity http) throws Exception {
     return http.addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
-      .addFilterAfter(apiJwtAuthenticationFilter(), JWTAuthenticationFilter.class)
-      .addFilterAfter(agentJwtAuthorizationFilter(), JWTAuthenticationFilter.class)
-      .addFilterBefore(presignedJwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
+        .addFilterAfter(apiJwtAuthenticationFilter(), JWTAuthenticationFilter.class)
+        .addFilterAfter(agentJwtAuthorizationFilter(), JWTAuthenticationFilter.class)
+        .addFilterBefore(presignedJwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
   }
 
   private HttpSecurity configureOauth2LoginHandlers(HttpSecurity http) throws Exception {
 
     return http.oauth2Login().redirectionEndpoint()
-      .and().authorizationEndpoint()
-      .authorizationRequestRepository(cookieAuthorizationRequestRepository()).and()
-      .userInfoEndpoint()
-      .oidcUserService(authUserService).and()
-      .clientRegistrationRepository(clientRegistrationRepository())
-      .successHandler(ajaxLoginSuccessHandler())
-      .failureHandler(ajaxLoginFailureHandler()).and();
+        .and().authorizationEndpoint()
+        .authorizationRequestRepository(cookieAuthorizationRequestRepository()).and()
+        .userInfoEndpoint()
+        .oidcUserService(authUserService).and()
+        .clientRegistrationRepository(clientRegistrationRepository())
+        .successHandler(ajaxLoginSuccessHandler())
+        .failureHandler(ajaxLoginFailureHandler()).and();
   }
 }

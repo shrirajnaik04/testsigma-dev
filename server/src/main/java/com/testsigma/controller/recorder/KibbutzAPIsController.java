@@ -30,7 +30,7 @@ import java.util.List;
 
 @Log4j2
 @RestController
-@RequestMapping(value = {"/os_recorder/kibbutz"}, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
+@RequestMapping(value = { "/os_recorder/kibbutz" }, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 public class KibbutzAPIsController {
     private final KibbutzPluginNLPMapper kibbutzPluginNLPMapper;
@@ -39,16 +39,20 @@ public class KibbutzAPIsController {
     private final AddonNaturalTextActionService service;
 
     @GetMapping(path = "/test_data_functions")
-    public Page<KibbutzPluginTestDataFunctionDTO> testDataFunctions(AddonPluginTestDataFunctionSpecificationBuilder builder, @PageableDefault(size = Integer.MAX_VALUE) Pageable pageable) {
+    public Page<KibbutzPluginTestDataFunctionDTO> testDataFunctions(
+            AddonPluginTestDataFunctionSpecificationBuilder builder,
+            @PageableDefault(size = Integer.MAX_VALUE) Pageable pageable) {
         log.debug("GET /os_recorder/addon/test_data_functions");
         Specification<AddonPluginTestDataFunction> spec = builder.build();
         Page<AddonPluginTestDataFunction> actions = testDataFunctionService.findAll(spec, pageable);
-        List<KibbutzPluginTestDataFunctionDTO> dtos = kibbutzPluginNLPMapper.mapPluginTestDataFunctionDTOs(mapper.mapTDFToDTO(actions.getContent()));
+        List<KibbutzPluginTestDataFunctionDTO> dtos = kibbutzPluginNLPMapper
+                .mapPluginTestDataFunctionDTOs(mapper.mapTDFToDTO(actions.getContent()));
         return new PageImpl<>(dtos, pageable, actions.getTotalElements());
     }
 
     @GetMapping(path = "/nlps")
-    public Page<KibbutzPluginNLPDTO> actions(AddonNaturalTextActionSpecificationsBuilder builder, @PageableDefault(size = Integer.MAX_VALUE) Pageable pageable) {
+    public Page<KibbutzPluginNLPDTO> actions(AddonNaturalTextActionSpecificationsBuilder builder,
+            @PageableDefault(size = Integer.MAX_VALUE) Pageable pageable) {
         log.debug("GET /addon/actions");
         WorkspaceType workspaceType = null;
         String applicationType = null;
@@ -58,7 +62,12 @@ public class KibbutzAPIsController {
             }
         }
 
-        switch(applicationType) {
+        // Default to WebApplication if applicationType is null
+        if (applicationType == null) {
+            applicationType = "WebApplication";
+        }
+
+        switch (applicationType) {
             case "MobileWeb":
                 workspaceType = WorkspaceType.MobileWeb;
                 break;
@@ -76,6 +85,9 @@ public class KibbutzAPIsController {
                 break;
             case "Rest":
                 workspaceType = WorkspaceType.Rest;
+                break;
+            default:
+                workspaceType = WorkspaceType.WebApplication;
                 break;
         }
         Page<AddonNaturalTextAction> actions = service.findAllByWorkspaceType(workspaceType, pageable);

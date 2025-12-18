@@ -41,7 +41,7 @@ import java.util.List;
 @RestController(value = "agentAgentsController")
 @RequestMapping(path = "/api/agents")
 @Log4j2
-@RequiredArgsConstructor(onConstructor = @__({@Autowired}))
+@RequiredArgsConstructor(onConstructor = @__({ @Autowired }))
 public class AgentsController {
   private final AgentService agentService;
   private final AgentMapper mapper;
@@ -52,14 +52,14 @@ public class AgentsController {
 
   @RequestMapping(path = "/{uuid}", method = RequestMethod.GET)
   public AgentDTO show(@PathVariable("uuid") String uniqueId)
-    throws ResourceNotFoundException {
+      throws ResourceNotFoundException {
     Agent agent = agentService.findByUniqueId(uniqueId);
     return mapper.map(agent);
   }
 
   @RequestMapping(path = "/{uuid}", method = RequestMethod.PUT)
   public AgentDTO update(@RequestBody AgentRequest agentRequest, @PathVariable("uuid") String uniqueId)
-    throws ResourceNotFoundException {
+      throws ResourceNotFoundException {
     log.info("Request /api/agents/" + uniqueId + " received with data: " + agentRequest.toString());
     Agent agent = agentService.update(agentRequest, uniqueId);
     return mapper.map(agent);
@@ -67,21 +67,29 @@ public class AgentsController {
 
   @RequestMapping(path = "/{uuid}/execution", method = RequestMethod.GET)
   public AgentExecutionDTO getExecution(HttpServletResponse response, @PathVariable("uuid") String uniqueId)
-    throws Exception {
+      throws Exception {
     log.info("Request /api/agents/" + uniqueId + "/test_plans received");
 
     EnvironmentEntityDTO environmentEntityDTO = null;
 
     Agent agent = agentService.findByUniqueId(uniqueId);
-    TestDeviceResult testDeviceResult =
-      testDeviceResultService.findQueuedHybridEnvironment(agent.getId());
+    TestDeviceResult testDeviceResult = testDeviceResultService.findQueuedHybridEnvironment(agent.getId());
     if (testDeviceResult != null) {
-      List<EnvironmentEntityDTO> environmentEntityDTOs = testDeviceResultService.getHybridEnvironmentEntitiesInPreFlight(new ArrayList<>() {{
-        add(testDeviceResult);
-      }});
+      // Mark as IN_PROGRESS immediately to prevent duplicate execution pickup on
+      // subsequent polls
+      testDeviceResultService.markEnvironmentResultAsInProgress(testDeviceResult, StatusConstant.STATUS_IN_PROGRESS,
+          Boolean.FALSE);
+
+      List<EnvironmentEntityDTO> environmentEntityDTOs = testDeviceResultService
+          .getHybridEnvironmentEntitiesInPreFlight(new ArrayList<>() {
+            {
+              add(testDeviceResult);
+            }
+          });
       if (environmentEntityDTOs.size() > 0) {
         environmentEntityDTO = environmentEntityDTOs.get(0);
-        environmentEntityDTO = environmentEntityDTO.getTestSuites() != null && environmentEntityDTO.getTestSuites().size() == 0 ? null : environmentEntityDTO;
+        environmentEntityDTO = environmentEntityDTO.getTestSuites() != null
+            && environmentEntityDTO.getTestSuites().size() == 0 ? null : environmentEntityDTO;
       }
     }
     AgentExecutionDTO executionDTO = new AgentExecutionDTO();
@@ -91,41 +99,39 @@ public class AgentsController {
     return executionDTO;
   }
 
-
   @RequestMapping(path = "/certificate", method = RequestMethod.GET)
   public AgentWebServerConfigDTO getWebServerCertificate() throws TestsigmaException {
     HttpResponse<AgentWebServerConfigDTO> response = httpClient.get(testsigmaOSConfigService.getUrl() +
-      URLConstants.TESTSIGMA_OS_PUBLIC_CERTIFICATE_URL, getHeaders(), new TypeReference<>() {
-    });
+        URLConstants.TESTSIGMA_OS_PUBLIC_CERTIFICATE_URL, getHeaders(), new TypeReference<>() {
+        });
     return response.getResponseEntity();
   }
 
   @RequestMapping(path = "/{uuid}/driver/executable_path", method = RequestMethod.GET)
   public String getExecutablePath(@PathVariable("uuid") String uniqueId,
-                                  @RequestParam("browserName") String browserName,
-                                  @RequestParam("browserVersion") String browserVersion
-  ) throws TestsigmaException {
+      @RequestParam("browserName") String browserName,
+      @RequestParam("browserVersion") String browserVersion) throws TestsigmaException {
     log.info(String.format("Request received for get executable path for browser - %s | version - %s | uuid - %s",
-      browserName, browserVersion, uniqueId));
+        browserName, browserVersion, uniqueId));
     Agent agent = agentService.findByUniqueId(uniqueId);
     Browsers browser = Browsers.getBrowser(browserName);
     if (browser == null) {
       throw new TestsigmaException("Browser - " + browserName + " is not supported");
     }
 
-    PlatformBrowserVersion platformBrowserVersion =
-      platformService.getPlatformBrowserVersion(agent.getOsType().getPlatform(),
+    PlatformBrowserVersion platformBrowserVersion = platformService.getPlatformBrowserVersion(
+        agent.getOsType().getPlatform(),
         agent.getPlatformOsVersion(agent.getOsType().getPlatform()), browser,
         browserVersion, TestPlanLabType.Hybrid);
 
     if (platformBrowserVersion == null) {
       throw new TestsigmaException("Cant find browser with details. Browser Name - " + browserName
-        + ", Browser Version - " + browserVersion + ", Platform - " + agent.getOsType().getPlatform());
+          + ", Browser Version - " + browserVersion + ", Platform - " + agent.getOsType().getPlatform());
     }
 
     return platformService.getDriverPath(platformBrowserVersion.getPlatform(),
-      platformBrowserVersion.getVersion(), platformBrowserVersion.getName(),
-      platformBrowserVersion.getDriverVersion());
+        platformBrowserVersion.getVersion(), platformBrowserVersion.getName(),
+        platformBrowserVersion.getDriverVersion());
   }
 
   private ArrayList<Header> getHeaders() {

@@ -34,15 +34,15 @@ import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-
 @Service
 @Log4j2
-@RequiredArgsConstructor(onConstructor = @__({@Autowired, @Lazy}))
+@RequiredArgsConstructor(onConstructor = @__({ @Autowired, @Lazy }))
 public class TestDeviceResultService {
 
   private final TestDeviceResultRepository testDeviceResultRepository;
@@ -55,12 +55,22 @@ public class TestDeviceResultService {
 
   public TestDeviceResult find(Long id) throws ResourceNotFoundException {
     return testDeviceResultRepository.findById(id)
-      .orElseThrow(
-        () -> new ResourceNotFoundException("Could not find resource with id:" + id));
+        .orElseThrow(
+            () -> new ResourceNotFoundException("Could not find resource with id:" + id));
   }
 
   public TestDeviceResult findQueuedHybridEnvironment(Long id) {
-    return testDeviceResultRepository.findFirstByTestDeviceAgentIdAndTestPlanLabTypeAndStatusOrderByIdAsc(id, TestPlanLabType.Hybrid, StatusConstant.STATUS_PRE_FLIGHT);
+    // Look for tests in CREATED, QUEUED, or PRE_FLIGHT status
+    // Note: We DO NOT include IN_PROGRESS here to prevent duplicate execution
+    // pickup.
+    // When an execution is dispatched to an agent, it should be marked as
+    // IN_PROGRESS
+    // in AgentsController.getExecution() before returning to the agent.
+    List<TestDeviceResult> results = testDeviceResultRepository.findPendingHybridEnvironments(
+        id, TestPlanLabType.Hybrid,
+        Arrays.asList(StatusConstant.STATUS_CREATED, StatusConstant.STATUS_QUEUED,
+            StatusConstant.STATUS_PRE_FLIGHT));
+    return results.isEmpty() ? null : results.get(0);
   }
 
   public Page<TestDeviceResult> findAll(Specification<TestDeviceResult> spec, Pageable pageable) {
@@ -68,14 +78,17 @@ public class TestDeviceResultService {
   }
 
   public TestDeviceResult findByTestPlanResultIdAndTestDeviceId(Long testPlanResultId, Long prerequisiteTestDevicesId) {
-    return testDeviceResultRepository.findByTestPlanResultIdAndTestDeviceId(testPlanResultId, prerequisiteTestDevicesId);
+    return testDeviceResultRepository.findByTestPlanResultIdAndTestDeviceId(testPlanResultId,
+        prerequisiteTestDevicesId);
   }
 
-  public List<TestDeviceResult> findAllByTestPlanResultIdAndResultIsNot(Long testPlanResultId, ResultConstant notInResult) {
+  public List<TestDeviceResult> findAllByTestPlanResultIdAndResultIsNot(Long testPlanResultId,
+      ResultConstant notInResult) {
     return testDeviceResultRepository.findAllByTestPlanResultIdAndResultIsNot(testPlanResultId, notInResult);
   }
 
-  public List<TestDeviceResult> findAllByTestPlanResultIdAndStatusIsNot(Long testPlanResultId, StatusConstant notInStatus) {
+  public List<TestDeviceResult> findAllByTestPlanResultIdAndStatusIsNot(Long testPlanResultId,
+      StatusConstant notInStatus) {
     return testDeviceResultRepository.findAllByTestPlanResultIdAndStatusIsNot(testPlanResultId, notInStatus);
   }
 
@@ -99,7 +112,8 @@ public class TestDeviceResultService {
     return this.testDeviceResultRepository.findAllByTestPlanResultIdAndIsVisuallyPassedIsNull(testPlanResultId);
   }
 
-  private List<TestDeviceResult> findAllByTestPlanResultIdAndIsVisuallyPassed(Long testPlanResultId, boolean visualResult) {
+  private List<TestDeviceResult> findAllByTestPlanResultIdAndIsVisuallyPassed(Long testPlanResultId,
+      boolean visualResult) {
     return this.testDeviceResultRepository.findAllByTestPlanResultIdAndIsVisuallyPassed(testPlanResultId, visualResult);
   }
 
@@ -121,8 +135,10 @@ public class TestDeviceResultService {
   }
 
   public void markEnvironmentResultAsStopped(TestDeviceResult testDeviceResult, String message) {
-    log.info(String.format("Updating environment result with result - %s, status - %s, message - %s where environment " +
-      "result id is - %s ", ResultConstant.STOPPED, StatusConstant.STATUS_COMPLETED, message, testDeviceResult.getId()));
+    log.info(String.format(
+        "Updating environment result with result - %s, status - %s, message - %s where environment " +
+            "result id is - %s ",
+        ResultConstant.STOPPED, StatusConstant.STATUS_COMPLETED, message, testDeviceResult.getId()));
 
     Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
     testDeviceResult.setResult(ResultConstant.STOPPED);
@@ -132,42 +148,43 @@ public class TestDeviceResultService {
     testDeviceResult.setDuration(0L);
     this.update(testDeviceResult);
     this.testSuiteResultService.stopIncompleteTestSuiteResults(ResultConstant.STOPPED, StatusConstant.STATUS_COMPLETED,
-      message, 0L, currentTime, currentTime, testDeviceResult.getId(), StatusConstant.STATUS_COMPLETED
-    );
+        message, 0L, currentTime, currentTime, testDeviceResult.getId(), StatusConstant.STATUS_COMPLETED);
     this.testCaseResultService.stopIncompleteTestCaseResults(ResultConstant.STOPPED,
-      StatusConstant.STATUS_COMPLETED, message, 0L, currentTime, currentTime, testDeviceResult.getId(),
-      StatusConstant.STATUS_COMPLETED);
-    List<TestSuiteResult> suiteResultList = this.testSuiteResultService.findAllByEnvironmentResultId(testDeviceResult.getId());
+        StatusConstant.STATUS_COMPLETED, message, 0L, currentTime, currentTime, testDeviceResult.getId(),
+        StatusConstant.STATUS_COMPLETED);
+    List<TestSuiteResult> suiteResultList = this.testSuiteResultService
+        .findAllByEnvironmentResultId(testDeviceResult.getId());
     suiteResultList.forEach(result -> {
       this.testSuiteResultService.updateResultCounts(result.getId());
     });
   }
 
-  public void markEnvironmentResultAsInPreFlight(TestDeviceResult testDeviceResult, StatusConstant inStatus) throws ResourceNotFoundException {
+  public void markEnvironmentResultAsInPreFlight(TestDeviceResult testDeviceResult, StatusConstant inStatus)
+      throws ResourceNotFoundException {
     log.info(String.format("Updating environment result with status - %s, message - %s where environment result id " +
-      "is - %s ", StatusConstant.STATUS_PRE_FLIGHT, AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, testDeviceResult.getId()));
+        "is - %s ", StatusConstant.STATUS_PRE_FLIGHT, AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT,
+        testDeviceResult.getId()));
     testDeviceResult.setExecutionInitiatedOn(new Timestamp(java.lang.System.currentTimeMillis()));
     testDeviceResult.setStatus(StatusConstant.STATUS_PRE_FLIGHT);
     testDeviceResult.setMessage(AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT);
     this.update(testDeviceResult);
     Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
     this.testSuiteResultService.updateResult(ResultConstant.QUEUED, StatusConstant.STATUS_PRE_FLIGHT,
-      AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L,
-      currentTime, currentTime, testDeviceResult.getId(), inStatus
-    );
+        AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L,
+        currentTime, currentTime, testDeviceResult.getId(), inStatus);
     this.testCaseResultService.updateResultByEnvironmentId(ResultConstant.QUEUED, StatusConstant.STATUS_PRE_FLIGHT,
-      AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L,
-      currentTime, currentTime, testDeviceResult.getId(), inStatus
-    );
+        AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L,
+        currentTime, currentTime, testDeviceResult.getId(), inStatus);
   }
 
   public void markEnvironmentResultAsInProgress(TestDeviceResult testDeviceResult, StatusConstant inStatus,
-                                                Boolean cascade) {
+      Boolean cascade) {
     log.info("Moving EnvironmentResult[" + testDeviceResult.getId() + "] from status " + testDeviceResult.getStatus()
-      + " to STATUS_IN_PROGRESS");
+        + " to STATUS_IN_PROGRESS");
     if (testDeviceResult.getStatus() != StatusConstant.STATUS_IN_PROGRESS) {
       log.info(String.format("Updating environment result with status - %s, message - %s where environment result id " +
-        "is - %s ", StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, testDeviceResult.getId()));
+          "is - %s ", StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS,
+          testDeviceResult.getId()));
       testDeviceResult.setExecutionInitiatedOn(new Timestamp(java.lang.System.currentTimeMillis()));
       testDeviceResult.setStatus(StatusConstant.STATUS_IN_PROGRESS);
       testDeviceResult.setMessage(AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
@@ -176,23 +193,21 @@ public class TestDeviceResultService {
     if (cascade) {
       Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
       this.testSuiteResultService.updateResult(ResultConstant.QUEUED, StatusConstant.STATUS_IN_PROGRESS,
-        AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, 0L,
-        currentTime, currentTime, testDeviceResult.getId(), inStatus
-      );
+          AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, 0L,
+          currentTime, currentTime, testDeviceResult.getId(), inStatus);
       this.testCaseResultService.updateResultByEnvironmentId(ResultConstant.QUEUED, StatusConstant.STATUS_IN_PROGRESS,
-        AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, 0L,
-        currentTime, currentTime, testDeviceResult.getId(), inStatus
-      );
+          AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, 0L,
+          currentTime, currentTime, testDeviceResult.getId(), inStatus);
     }
   }
 
   public void markEnvironmentResultAsQueued(TestDeviceResult testDeviceResult, StatusConstant inStatus,
-                                                Boolean cascade) {
+      Boolean cascade) {
     log.info("Moving EnvironmentResult[" + testDeviceResult.getId() + "] from status " + testDeviceResult.getStatus()
-            + " to STATUS_QUEUED");
+        + " to STATUS_QUEUED");
     if (testDeviceResult.getStatus() != StatusConstant.STATUS_QUEUED) {
       log.info(String.format("Updating environment result with status - %s, message - %s where environment result id " +
-              "is - %s ", StatusConstant.STATUS_QUEUED, AutomatorMessages.MSG_EXECUTION_QUEUED, testDeviceResult.getId()));
+          "is - %s ", StatusConstant.STATUS_QUEUED, AutomatorMessages.MSG_EXECUTION_QUEUED, testDeviceResult.getId()));
       testDeviceResult.setStatus(StatusConstant.STATUS_QUEUED);
       testDeviceResult.setMessage(AutomatorMessages.MSG_EXECUTION_QUEUED);
       this.update(testDeviceResult);
@@ -200,19 +215,20 @@ public class TestDeviceResultService {
     if (cascade) {
       Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
       this.testSuiteResultService.updateResult(ResultConstant.QUEUED, StatusConstant.STATUS_QUEUED,
-              AutomatorMessages.MSG_EXECUTION_QUEUED, 0L,
-              currentTime, currentTime, testDeviceResult.getId(), inStatus
-      );
+          AutomatorMessages.MSG_EXECUTION_QUEUED, 0L,
+          currentTime, currentTime, testDeviceResult.getId(), inStatus);
       this.testCaseResultService.updateResultByEnvironmentId(ResultConstant.QUEUED, StatusConstant.STATUS_QUEUED,
-              AutomatorMessages.MSG_EXECUTION_QUEUED, 0L,
-              currentTime, currentTime, testDeviceResult.getId(), inStatus
-      );
+          AutomatorMessages.MSG_EXECUTION_QUEUED, 0L,
+          currentTime, currentTime, testDeviceResult.getId(), inStatus);
     }
   }
 
-  public void markEnvironmentResultAsFailed(TestDeviceResult testDeviceResult, String message, StatusConstant inStatus) {
-    log.info(String.format("Updating environment result with result - %s, status - %s, message - %s where environment " +
-      "result id is - %s ", ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testDeviceResult.getId()));
+  public void markEnvironmentResultAsFailed(TestDeviceResult testDeviceResult, String message,
+      StatusConstant inStatus) {
+    log.info(String.format(
+        "Updating environment result with result - %s, status - %s, message - %s where environment " +
+            "result id is - %s ",
+        ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testDeviceResult.getId()));
 
     Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
     testDeviceResult.setResult(ResultConstant.FAILURE);
@@ -222,11 +238,13 @@ public class TestDeviceResultService {
     testDeviceResult.setDuration(currentTime.getTime() - testDeviceResult.getStartTime().getTime());
     this.update(testDeviceResult);
     List<TestSuiteResult> testSuiteResults = this.testSuiteResultService.findPendingTestSuiteResults(
-      testDeviceResult, inStatus);
+        testDeviceResult, inStatus);
     testDeviceResult.setSuiteResults(testSuiteResults);
     for (TestSuiteResult testSuiteResult : testDeviceResult.getSuiteResults()) {
-      log.info(String.format("Updating test suite result with result - %s, status - %s, message - %s where test suite " +
-        "result id is - %s ", ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
+      log.info(String.format(
+          "Updating test suite result with result - %s, status - %s, message - %s where test suite " +
+              "result id is - %s ",
+          ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
       testSuiteResult.setResult(ResultConstant.FAILURE);
       testSuiteResult.setStatus(StatusConstant.STATUS_COMPLETED);
       testSuiteResult.setMessage(message);
@@ -235,8 +253,7 @@ public class TestDeviceResultService {
       testSuiteResult.setDuration(0L);
       testSuiteResultService.update(testSuiteResult);
       this.testCaseResultService.updateResultByTestSuiteId(ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED,
-        message, 0L, currentTime, currentTime, testSuiteResult.getId(), inStatus
-      );
+          message, 0L, currentTime, currentTime, testSuiteResult.getId(), inStatus);
     }
   }
 
@@ -247,25 +264,26 @@ public class TestDeviceResultService {
   public void updateEnvironmentConsolidatedResults(TestDeviceResult testDeviceResult) throws TestsigmaException {
     try {
       Integer pendingTestSuiteResultCount = testSuiteResultService
-        .countAllByEnvironmentResultIdAndStatusIsNot(testDeviceResult.getId(), StatusConstant.STATUS_COMPLETED);
+          .countAllByEnvironmentResultIdAndStatusIsNot(testDeviceResult.getId(), StatusConstant.STATUS_COMPLETED);
 
       if (pendingTestSuiteResultCount == 0) {
         ResultConstant maxResult = testSuiteResultService.findMaxResultByEnvironmentResultId(testDeviceResult.getId());
         log.info("All test suite results in environment result[" + testDeviceResult.getId()
-          + "] are done. Updating the environment result with final result - " + maxResult);
-        String message = ResultConstant.SUCCESS.equals(maxResult) ? AutomatorMessages.MSG_ENVIRONMENT_COMPLETED :
-          (ResultConstant.STOPPED.equals(maxResult)) ?
-            AutomatorMessages.MSG_TEST_PLAN_STOPPED : AutomatorMessages.MSG_ENVIRONMENT_FAILURE;
+            + "] are done. Updating the environment result with final result - " + maxResult);
+        String message = ResultConstant.SUCCESS.equals(maxResult) ? AutomatorMessages.MSG_ENVIRONMENT_COMPLETED
+            : (ResultConstant.STOPPED.equals(maxResult)) ? AutomatorMessages.MSG_TEST_PLAN_STOPPED
+                : AutomatorMessages.MSG_ENVIRONMENT_FAILURE;
         testDeviceResult.setResult(maxResult);
         testDeviceResult.setStatus(StatusConstant.STATUS_COMPLETED);
         testDeviceResult.setMessage(message);
         testDeviceResult.setEndTime(new Timestamp(java.lang.System.currentTimeMillis()));
-        testDeviceResult.setDuration(testDeviceResult.getEndTime().getTime() - testDeviceResult.getStartTime().getTime());
+        testDeviceResult
+            .setDuration(testDeviceResult.getEndTime().getTime() - testDeviceResult.getStartTime().getTime());
         testDeviceResultRepository.save(testDeviceResult);
         this.updateResultCounts(testDeviceResult.getId());
       } else {
         log.info("Some test suite results in environment result[" + testDeviceResult.getTestPlanResultId()
-          + "] are still pending. Waiting for them to finish before updating the final result");
+            + "] are still pending. Waiting for them to finish before updating the final result");
         testDeviceResult.setResult(ResultConstant.QUEUED);
         testDeviceResult.setStatus(StatusConstant.STATUS_IN_PROGRESS);
         testDeviceResult.setMessage(AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
@@ -279,31 +297,32 @@ public class TestDeviceResultService {
   }
 
   public void updateExecutionConsolidatedResults(Long testPlanResultId, Boolean updateMaxStatus)
-    throws TestsigmaException {
+      throws TestsigmaException {
     try {
       TestPlanResult testPlanResult = testPlanResultService.find(testPlanResultId);
       Integer incompleteEnvironments = this.countByTestPlanResultIdAndStatusIsNot(testPlanResultId,
-        StatusConstant.STATUS_COMPLETED);
+          StatusConstant.STATUS_COMPLETED);
 
       if (incompleteEnvironments == 0) {
         ResultConstant maxResult = this.maxResultByTestPlanResultId(testPlanResultId);
         log.info("All environment results in execution result[" + testPlanResultId
-          + "] are done. Updating the test plan result with final result. Max Result - " + maxResult);
+            + "] are done. Updating the test plan result with final result. Max Result - " + maxResult);
 
         testPlanResultService.updateExecutionResult(maxResult, testPlanResult);
         testPlanResultService.updateResultCounts(testPlanResult);
       } else {
         log.info("Some environment results in execution result[" + testPlanResultId
-          + "] are still pending. Waiting for them to finish before updating the final result");
+            + "] are still pending. Waiting for them to finish before updating the final result");
         if (updateMaxStatus) {
           StatusConstant maxStatus = this.maxStatusByExecutionRunId(testPlanResultId);
 
-          if ((maxStatus == StatusConstant.STATUS_COMPLETED) || (maxStatus == StatusConstant.STATUS_PRE_FLIGHT) || (maxStatus == StatusConstant.STATUS_QUEUED)) {
+          if ((maxStatus == StatusConstant.STATUS_COMPLETED) || (maxStatus == StatusConstant.STATUS_PRE_FLIGHT)
+              || (maxStatus == StatusConstant.STATUS_QUEUED)) {
             maxStatus = StatusConstant.STATUS_IN_PROGRESS;
           }
           String message = AutomatorMessages.MSG_EXECUTION_IN_PROGRESS;
           log.info("Received update request for max status for execution - " + testPlanResultId
-            + "]. Updating the test plan result with max status. Max Status - " + maxStatus);
+              + "]. Updating the test plan result with max status. Max Status - " + maxStatus);
           testPlanResultService.markTestPlanResultstatus(testPlanResult, maxStatus, message);
         }
       }
@@ -336,7 +355,7 @@ public class TestDeviceResultService {
 
           for (TestDeviceResult pendingTestDeviceResult : testDeviceResults) {
             TestPlanResult pendingTestPlanResult = testPlanResultService.find(
-              pendingTestDeviceResult.getTestPlanResultId());
+                pendingTestDeviceResult.getTestPlanResultId());
             AbstractTestPlan execution;
             if (pendingTestPlanResult.getTestPlan() != null)
               execution = pendingTestPlanResult.getTestPlan();
@@ -344,7 +363,7 @@ public class TestDeviceResultService {
               execution = pendingTestPlanResult.getDryTestPlan();
 
             List<TestDeviceResult> pendingTestDeviceResults = envResultMap.getOrDefault(
-              execution.getId(), new ArrayList<>());
+                execution.getId(), new ArrayList<>());
             pendingTestDeviceResults.add(pendingTestDeviceResult);
             envResultMap.put(execution.getId(), pendingTestDeviceResults);
             executionMap.put(execution.getId(), execution);
@@ -359,12 +378,13 @@ public class TestDeviceResultService {
               AgentExecutionService agentExecutionService = agentExecutionServiceObjectFactory.getObject();
               agentExecutionService.setTestPlan(testPlan);
               agentExecutionService.setTestPlanResult(testPlanResult);
-              for(TestDeviceResult testDeviceResult : envResults ) {
+              for (TestDeviceResult testDeviceResult : envResults) {
                 agentExecutionService.processResultEntries(testDeviceResult, StatusConstant.STATUS_QUEUED);
               }
             } catch (Exception e) {
               log.error(e.getMessage(), e);
-              String message = " Error while sending pending test plans for test plan result - " + testPlanResult.getId();
+              String message = " Error while sending pending test plans for test plan result - "
+                  + testPlanResult.getId();
               log.error(message);
               throw e;
             }
@@ -372,7 +392,7 @@ public class TestDeviceResultService {
         } catch (Exception e) {
           log.error(e.getMessage(), e);
           String environmentIds = testDeviceResults.stream().map(er -> er.getId().toString())
-            .collect(Collectors.joining(","));
+              .collect(Collectors.joining(","));
           String message = "Error while processing environment results [" + environmentIds + "]";
           log.error(message);
         }
@@ -389,14 +409,16 @@ public class TestDeviceResultService {
     Map<Long, TestPlanResult> testPlanResultMap = new HashMap<>();
     try {
       for (TestDeviceResult pendingTestDeviceResult : testDeviceResults) {
-        TestPlanResult pendingTestPlanResult = testPlanResultService.find(pendingTestDeviceResult.getTestPlanResultId());
+        TestPlanResult pendingTestPlanResult = testPlanResultService
+            .find(pendingTestDeviceResult.getTestPlanResultId());
         AbstractTestPlan execution;
         if (pendingTestPlanResult.getTestPlan() != null)
           execution = pendingTestPlanResult.getTestPlan();
         else
           execution = pendingTestPlanResult.getDryTestPlan();
 
-        List<TestDeviceResult> pendingTestDeviceResults = envResultMap.getOrDefault(execution.getId(), new ArrayList<>());
+        List<TestDeviceResult> pendingTestDeviceResults = envResultMap.getOrDefault(execution.getId(),
+            new ArrayList<>());
         pendingTestDeviceResults.add(pendingTestDeviceResult);
         envResultMap.put(execution.getId(), pendingTestDeviceResults);
         executionMap.put(execution.getId(), execution);
@@ -412,11 +434,19 @@ public class TestDeviceResultService {
           agentExecutionService.setTestPlan(exe);
           agentExecutionService.setTestPlanResult(exeResult);
           for (TestDeviceResult testDeviceResult : envResults) {
-            Boolean cascade = Boolean.TRUE;
             EnvironmentEntityDTO environmentEntityDTO = agentExecutionService.loadEnvironment(testDeviceResult,
-                    StatusConstant.STATUS_PRE_FLIGHT);
-            environmentEntityDTOS.add(environmentEntityDTO);
-            this.markEnvironmentResultAsInProgress(testDeviceResult, StatusConstant.STATUS_PRE_FLIGHT, cascade);
+                StatusConstant.STATUS_PRE_FLIGHT);
+            // Only add to result if the environment has valid test suites
+            // Status will be changed to IN_PROGRESS when agent reports a session ID
+            if (environmentEntityDTO != null && environmentEntityDTO.getTestSuites() != null
+                && !environmentEntityDTO.getTestSuites().isEmpty()) {
+              environmentEntityDTOS.add(environmentEntityDTO);
+              log.info("Environment result [" + testDeviceResult.getId()
+                  + "] loaded successfully, waiting for agent to start execution");
+            } else {
+              log.warn("Environment result [" + testDeviceResult.getId()
+                  + "] has no test suites, not returning to agent");
+            }
           }
           this.updateExecutionConsolidatedResults(exeResult.getId(), Boolean.TRUE);
         } catch (Exception e) {
@@ -427,7 +457,7 @@ public class TestDeviceResultService {
     } catch (Exception e) {
       log.error(e.getMessage(), e);
       String environmentIds = testDeviceResults.stream().map(er -> er.getId().toString())
-        .collect(Collectors.joining(","));
+          .collect(Collectors.joining(","));
       String message = "Error while processing environment results [" + environmentIds + "]";
       log.error(message);
     }
@@ -435,7 +465,8 @@ public class TestDeviceResultService {
   }
 
   public void propagateVisualResult(TestDeviceResult testDeviceResult) {
-    List<TestDeviceResult> failedList = findAllByTestPlanResultIdAndIsVisuallyPassed(testDeviceResult.getTestPlanResultId(), false);
+    List<TestDeviceResult> failedList = findAllByTestPlanResultIdAndIsVisuallyPassed(
+        testDeviceResult.getTestPlanResultId(), false);
     TestPlanResult testPlanResult = testDeviceResult.getTestPlanResult();
     testPlanResultService.updateVisualResult(testPlanResult, failedList.isEmpty());
   }
@@ -443,15 +474,17 @@ public class TestDeviceResultService {
   public void updateResult(EnvironmentRunResultRequest environmentResultRequest) throws Exception {
     TestDeviceResult testDeviceResult = find(environmentResultRequest.getId());
     Timestamp firstTestCase = testCaseResultService.findMinTimeStampByEnvironmentResultId(testDeviceResult.getId());
-    testDeviceResult.setSessionCreatedOn(ObjectUtils.defaultIfNull(firstTestCase, new Timestamp(System.currentTimeMillis())));
+    testDeviceResult
+        .setSessionCreatedOn(ObjectUtils.defaultIfNull(firstTestCase, new Timestamp(System.currentTimeMillis())));
     testDeviceResultMapper.merge(environmentResultRequest, testDeviceResult);
     testDeviceResult = update(testDeviceResult);
     if (environmentResultRequest.getErrorCode() != null) {
-      updateResultOnError(environmentResultRequest.getMessage(),environmentResultRequest.getResult(), environmentResultRequest.getId());
+      updateResultOnError(environmentResultRequest.getMessage(), environmentResultRequest.getResult(),
+          environmentResultRequest.getId());
     }
     updateEnvironmentConsolidatedResults(testDeviceResult);
     updateExecutionConsolidatedResults(testDeviceResult.getTestPlanResultId(),
-      Boolean.FALSE);
+        Boolean.FALSE);
     sendPendingTestPlans();
     updateResultCounts(testDeviceResult.getId());
     this.xrayCloudService.exportResultsByEnvironmentResultId(testDeviceResult.getId());
@@ -459,13 +492,28 @@ public class TestDeviceResultService {
 
   public void updateResultData(TestDeviceResultRequest testDeviceResultRequest) throws ResourceNotFoundException {
     TestDeviceResult testDeviceResult = find(testDeviceResultRequest.getId());
-    testDeviceResultMapper.mergeRequest(testDeviceResultRequest, testDeviceResult);
-    update(testDeviceResult);
 
+    // If session ID is being set for the first time, mark the environment as
+    // IN_PROGRESS
+    // This indicates that the browser has been opened and execution has actually
+    // started
+    boolean isFirstSessionReport = testDeviceResultRequest.getSessionId() != null
+        && testDeviceResult.getSessionId() == null;
+
+    testDeviceResultMapper.mergeRequest(testDeviceResultRequest, testDeviceResult);
+
+    if (isFirstSessionReport) {
+      log.info("Agent reported session ID for environment result [" + testDeviceResult.getId()
+          + "], marking as IN_PROGRESS");
+      testDeviceResult.setStatus(StatusConstant.STATUS_IN_PROGRESS);
+      testDeviceResult.setMessage(com.testsigma.constants.AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
+    }
+
+    update(testDeviceResult);
   }
 
-  public TestDeviceResult getLastReRunResult(TestDeviceResult parentRunResult){
-    if(parentRunResult.getChildResult() == null)
+  public TestDeviceResult getLastReRunResult(TestDeviceResult parentRunResult) {
+    if (parentRunResult.getChildResult() == null)
       return parentRunResult;
     return getLastReRunResult(parentRunResult.getChildResult());
 
@@ -473,14 +521,14 @@ public class TestDeviceResultService {
 
   public TestDeviceResult getFirstParentResult(Long childResultId) throws ResourceNotFoundException {
     TestDeviceResult childResult = find(childResultId);
-    if(childResult.getReRunParentId() == null)
+    if (childResult.getReRunParentId() == null)
       return childResult;
     return getFirstParentResult(childResult.getReRunParentId());
   }
 
   public void export(TestDeviceResult testDeviceResult, XLSUtil wrapper) throws ResourceNotFoundException {
     wrapper.getWorkbook().setSheetName(wrapper.getWorkbook().getSheetIndex(wrapper.getSheet()),
-            "Run result summary");
+        "Run result summary");
     setResultDetails(testDeviceResult, wrapper);
     setTestCasesSummary(testDeviceResult, wrapper);
     setDetailedTestCaseList(testDeviceResult, wrapper);
@@ -488,33 +536,36 @@ public class TestDeviceResultService {
 
   private void setTestCasesSummary(TestDeviceResult environmentResult, XLSUtil wrapper) {
     setHeading(wrapper, "Summary");
-    Object[] keys = {"Total Test Cases", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped"};
-    Object[] counts = {environmentResult.getTotalCount(), environmentResult.getQueuedCount(),
-            environmentResult.getPassedCount(), environmentResult.getFailedCount(), environmentResult.getAbortedCount(),
-            environmentResult.getNotExecutedCount(),
-            //environmentResult.getPreRequisiteFailedCount(),
-            environmentResult.getStoppedCount()};
+    Object[] keys = { "Total Test Cases", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped" };
+    Object[] counts = { environmentResult.getTotalCount(), environmentResult.getQueuedCount(),
+        environmentResult.getPassedCount(), environmentResult.getFailedCount(), environmentResult.getAbortedCount(),
+        environmentResult.getNotExecutedCount(),
+        // environmentResult.getPreRequisiteFailedCount(),
+        environmentResult.getStoppedCount() };
     setCellsHorizontally(wrapper, keys, true);
     setCellsHorizontally(wrapper, counts, false);
   }
 
   private void setResultDetails(TestDeviceResult testDeviceResult, XLSUtil wrapper)
-          throws ResourceNotFoundException {
+      throws ResourceNotFoundException {
     setHeading(wrapper, "Execution Details");
     setDetailsKeyValue("Test Machine Name", testDeviceResult.getTestDevice().getTitle(), wrapper);
     setDetailsKeyValue("Test Plan Name", testDeviceResult.getTestDevice().getTestPlan().getName(),
-            wrapper);
+        wrapper);
     if (testDeviceResult.getTestDevice().getTestPlan().getDescription() != null)
       setDetailsKeyValue("Description", testDeviceResult.getTestDevice().getTestPlan().getDescription()
-              .replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
+          .replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
     setDetailsKeyValue("RunId", testDeviceResult.getTestPlanResult().getId().toString(), wrapper);
     setDetailsKeyValue("Build No", testDeviceResult.getTestPlanResult().getBuildNo(), wrapper);
-//    setDetailsKeyValue("Triggered By", userService.find(testDeviceResult.getExecutionResult().getExecutedBy()).getUserName(), wrapper);
+    // setDetailsKeyValue("Triggered By",
+    // userService.find(testDeviceResult.getExecutionResult().getExecutedBy()).getUserName(),
+    // wrapper);
     setDetailsKeyValue("Execution Start Time", testDeviceResult.getTestPlanResult().getStartTime().toString(), wrapper);
-    setDetailsKeyValue("Execution End Time", testDeviceResult.getEndTime() != null ? testDeviceResult.getEndTime().toString() : "-", wrapper);
+    setDetailsKeyValue("Execution End Time",
+        testDeviceResult.getEndTime() != null ? testDeviceResult.getEndTime().toString() : "-", wrapper);
     setDetailsKeyValue("Execution Result",
-            testDeviceResult.getTestPlanResult().getResult().getName(),
-            wrapper);
+        testDeviceResult.getTestPlanResult().getResult().getName(),
+        wrapper);
     setDetailsKeyValue("Execution Message", testDeviceResult.getTestPlanResult().getMessage(), wrapper);
   }
 
@@ -528,13 +579,14 @@ public class TestDeviceResultService {
 
   private void setDetailedTestCaseList(TestDeviceResult testDeviceResult, XLSUtil wrapper) {
     setHeading(wrapper, "Test Cases List");
-    String[] keys = {"Test Case", "Test Suite", "Result", "Start Time", "End Time", "Visual Test Results"};
+    String[] keys = { "Test Case", "Test Suite", "Result", "Start Time", "End Time", "Visual Test Results" };
     setCellsHorizontally(wrapper, keys, true);
     List<TestCaseResult> testCaseResults = testCaseResultService.findAllByEnvironmentResultId(testDeviceResult.getId());
     for (TestCaseResult testCaseResult : testCaseResults) {
-      Object[] values = {testCaseResult.getTestCase().getName(), testCaseResult.getTestSuite().getName(),
-              testCaseResult.getResult().getName(), testCaseResult.getStartTime(),
-              testCaseResult.getEndTime(), testCaseResult.getIsVisuallyPassed() == null ? "N/A" : testCaseResult.getIsVisuallyPassed() ? "PASS" :"FAIL"};
+      Object[] values = { testCaseResult.getTestCase().getName(), testCaseResult.getTestSuite().getName(),
+          testCaseResult.getResult().getName(), testCaseResult.getStartTime(),
+          testCaseResult.getEndTime(), testCaseResult.getIsVisuallyPassed() == null ? "N/A"
+              : testCaseResult.getIsVisuallyPassed() ? "PASS" : "FAIL" };
       setCellsHorizontally(wrapper, values, false);
     }
   }

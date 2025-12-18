@@ -39,7 +39,7 @@ import java.util.*;
 
 @Service
 @Log4j2
-@RequiredArgsConstructor(onConstructor = @__({@Autowired, @Lazy}))
+@RequiredArgsConstructor(onConstructor = @__({ @Autowired, @Lazy }))
 public class TestCaseResultService {
   private final TestCaseResultRepository testCaseResultRepository;
   private final TestCaseResultMapper testCaseResultMapper;
@@ -63,12 +63,15 @@ public class TestCaseResultService {
     return this.testCaseResultRepository.findAllByTestPlanResultId(id);
   }
 
-  public List<TestCaseResult> findAllByTestPlanResultIdAndResultIsNot(Long testPlanResultId, ResultConstant resultConstant) {
+  public List<TestCaseResult> findAllByTestPlanResultIdAndResultIsNot(Long testPlanResultId,
+      ResultConstant resultConstant) {
     return this.testCaseResultRepository.findAllByTestPlanResultIdAndResultIsNot(testPlanResultId, resultConstant);
   }
 
-  public List<TestCaseResult> findAllBySuiteResultIdAndIsDataDrivenTrueAndResultIsNot(Long parentTestCaseId, ResultConstant result){
-    return this.testCaseResultRepository.findAllBySuiteResultIdAndIsDataDrivenTrueAndResultIsNot(parentTestCaseId, result);
+  public List<TestCaseResult> findAllBySuiteResultIdAndIsDataDrivenTrueAndResultIsNot(Long parentTestCaseId,
+      ResultConstant result) {
+    return this.testCaseResultRepository.findAllBySuiteResultIdAndIsDataDrivenTrueAndResultIsNot(parentTestCaseId,
+        result);
   }
 
   public Timestamp findMinTimeStampByEnvironmentResultId(Long environmentResultId) {
@@ -77,6 +80,10 @@ public class TestCaseResultService {
 
   public List<TestCaseResult> findActiveSuiteTestCaseResults(Long suiteResultId, StatusConstant status) {
     return this.testCaseResultRepository.findByActiveSuiteTestCaseResults(suiteResultId, status);
+  }
+
+  public List<TestCaseResult> findActiveSuiteTestCaseResultsByResult(Long suiteResultId) {
+    return this.testCaseResultRepository.findByActiveSuiteTestCaseResultsByResult(suiteResultId, ResultConstant.QUEUED);
   }
 
   public List<TestCaseResult> findAllByParentIdAndStatus(Long parentId, StatusConstant status) {
@@ -95,8 +102,10 @@ public class TestCaseResultService {
     return this.testCaseResultRepository.findAllBySuiteResultId(suiteResultId);
   }
 
-  public List<TestCaseResult> findAllBySuiteResultIdAndTestCaseIdAndResultIsNot(Long suiteResultId, Long preRequisite, ResultConstant result) {
-    return this.testCaseResultRepository.findAllBySuiteResultIdAndTestCaseIdAndResultIsNot(suiteResultId, preRequisite, result);
+  public List<TestCaseResult> findAllBySuiteResultIdAndTestCaseIdAndResultIsNot(Long suiteResultId, Long preRequisite,
+      ResultConstant result) {
+    return this.testCaseResultRepository.findAllBySuiteResultIdAndTestCaseIdAndResultIsNot(suiteResultId, preRequisite,
+        result);
   }
 
   public List<TestCaseResult> findAllBySuiteResultIdAndTestCaseId(Long suiteResultId, Long preRequisite) {
@@ -117,11 +126,11 @@ public class TestCaseResultService {
 
   public TestCaseResult find(Long testCaseResultId) throws ResourceNotFoundException {
     return testCaseResultRepository.findById(testCaseResultId)
-      .orElseThrow(() -> new ResourceNotFoundException(
-        "TestCaseResult Resource not found with id:" + testCaseResultId));
+        .orElseThrow(() -> new ResourceNotFoundException(
+            "TestCaseResult Resource not found with id:" + testCaseResultId));
   }
 
-  public List<TestCaseResult> findAllByParentId(Long parentId){
+  public List<TestCaseResult> findAllByParentId(Long parentId) {
     return testCaseResultRepository.findAllByParentId(parentId);
   }
 
@@ -142,37 +151,39 @@ public class TestCaseResultService {
   }
 
   public void updateResultByEnvironmentId(ResultConstant result, StatusConstant status, String message, Long duration,
-                                          Timestamp startTime, Timestamp endTime, Long environmentRunId,
-                                          StatusConstant statusConstant) {
+      Timestamp startTime, Timestamp endTime, Long environmentRunId,
+      StatusConstant statusConstant) {
     log.info(String.format("Updating test cases with result - %s, status - %s, message - %s" +
-      "with environment result id - %s and status in %s", result, status, message, environmentRunId, statusConstant));
+        "with environment result id - %s and status in %s", result, status, message, environmentRunId, statusConstant));
 
     testCaseResultRepository.updateTestCaseResultByEnvironmentId(result, status, message, duration, startTime, endTime,
-      environmentRunId, statusConstant);
+        environmentRunId, statusConstant);
   }
 
-  public void updateTestCaseResultByEnvironmentIdAndResult(ResultConstant result, StatusConstant status, String message, Long duration,
-                                                           Timestamp startTime, Timestamp endTime, Long environmentRunId,
-                                                           ResultConstant resultConstant) {
+  public void updateTestCaseResultByEnvironmentIdAndResult(ResultConstant result, StatusConstant status, String message,
+      Long duration,
+      Timestamp startTime, Timestamp endTime, Long environmentRunId,
+      ResultConstant resultConstant) {
     log.info(String.format("Updating test cases with result - %s, status - %s, message - %s" +
-            "with environment result id - %s and result in %s", result, status, message, environmentRunId, resultConstant));
+        "with environment result id - %s and result in %s", result, status, message, environmentRunId, resultConstant));
 
-    testCaseResultRepository.updateTestCaseResultByEnvironmentIdAndResult(result, status, message, duration, startTime, endTime,
-            environmentRunId, resultConstant);
+    testCaseResultRepository.updateTestCaseResultByEnvironmentIdAndResult(result, status, message, duration, startTime,
+        endTime,
+        environmentRunId, resultConstant);
   }
 
   public void updateResultByTestSuiteId(ResultConstant result, StatusConstant status, String message, Long duration,
-                                        Timestamp startTime, Timestamp endTime, Long testSuiteResultId,
-                                        StatusConstant statusConstant) {
+      Timestamp startTime, Timestamp endTime, Long testSuiteResultId,
+      StatusConstant statusConstant) {
     log.info(String.format("Updating test cases with result - %s, status - %s, message - %s" +
-      "with test suite result id - %s and status in %s", result, status, message, testSuiteResultId, statusConstant));
+        "with test suite result id - %s and status in %s", result, status, message, testSuiteResultId, statusConstant));
 
     testCaseResultRepository.updateTestCaseResultBySuiteResultId(result, status, message, duration, startTime, endTime,
-      testSuiteResultId, statusConstant);
+        testSuiteResultId, statusConstant);
   }
 
   public void updateResult(TestCaseResultRequest testCaseResultRequest) throws ResourceNotFoundException,
-    TestsigmaDatabaseException, UnsupportedEncodingException {
+      TestsigmaDatabaseException, UnsupportedEncodingException {
     TestCaseResult testCaseResult = find(testCaseResultRequest.getId());
     if (testCaseResultRequest.getResult() == null || testCaseResultRequest.getResult().equals(ResultConstant.QUEUED)) {
       this.updateTestCaseSteps(testCaseResultRequest);
@@ -195,16 +206,16 @@ public class TestCaseResultService {
   }
 
   public void updateTestCaseSteps(TestCaseResultRequest testCaseResultRequest) throws TestsigmaDatabaseException,
-    UnsupportedEncodingException,
-    ResourceNotFoundException {
+      UnsupportedEncodingException,
+      ResourceNotFoundException {
     TestData testData = null;
     List<TestDataSet> testDataSetList;
     TestDataSet testDataSet = null;
     if (testCaseResultRequest.getTestDataId() != null) {
       testData = testDataProfileService.find(testCaseResultRequest.getTestDataId());
       testDataSetList = testDataSetService.findByProfileId(testCaseResultRequest.getTestDataId());
-      for(TestDataSet testDataSetEntry : testDataSetList) {
-        if(testDataSetEntry.getName().equals(testCaseResultRequest.getTestDataSetName())) {
+      for (TestDataSet testDataSetEntry : testDataSetList) {
+        if (testDataSetEntry.getName().equals(testCaseResultRequest.getTestDataSetName())) {
           testDataSet = testDataSetEntry;
           break;
         }
@@ -212,12 +223,12 @@ public class TestCaseResultService {
       testData.setTempTestData(testDataSetList);
       testData.setData(testDataSetList);
     }
-    for(TestStepResultRequest testStepResultRequest : testCaseResultRequest.getTestCaseStepResults()) {
-      if(!testStepResultRequest.getOutputData().isEmpty() && testDataSet != null) {
+    for (TestStepResultRequest testStepResultRequest : testCaseResultRequest.getTestCaseStepResults()) {
+      if (!testStepResultRequest.getOutputData().isEmpty() && testDataSet != null) {
         Map<String, String> dataMap = testStepResultRequest.getOutputData();
         Map<String, Object> oldDataMap = testDataSet.getData().toMap();
-        for(String key : oldDataMap.keySet()) {
-          if(!dataMap.containsKey(key)) {
+        for (String key : oldDataMap.keySet()) {
+          if (!dataMap.containsKey(key)) {
             dataMap.put(key, oldDataMap.get(key).toString());
           }
         }
@@ -230,7 +241,7 @@ public class TestCaseResultService {
     if (!testCaseStepResultList.isEmpty()) {
       if (testCaseResultRequest.getCurrentIndex() == 0) {
         Integer removedSteps = testStepResultService.deleteByTestCaseResultIdAndEnvironmentResultId(
-          testCaseResultRequest.getId(), testCaseResultRequest.getEnvRunId());
+            testCaseResultRequest.getId(), testCaseResultRequest.getEnvRunId());
       }
       testStepResultService.createTestCaseSteps(testCaseResultRequest, testData, testDataSet);
     } else {
@@ -248,11 +259,10 @@ public class TestCaseResultService {
       parentTestCaseResult.setDuration(0L);
     } else {
       Integer pendingTestCaseResultCount = testCaseResultRepository.countAllByParentIdAndStatusIsNot(
-        parentTestCaseResult.getId(), StatusConstant.STATUS_COMPLETED);
+          parentTestCaseResult.getId(), StatusConstant.STATUS_COMPLETED);
 
       if (pendingTestCaseResultCount == 0) {
-        ResultConstant maxResult =
-          testCaseResultRepository.findMaximumResultByParentId(parentTestCaseResult.getId());
+        ResultConstant maxResult = testCaseResultRepository.findMaximumResultByParentId(parentTestCaseResult.getId());
         Timestamp endTime = testCaseResultRepository.findMaximumEndTimeByParentId(parentTestCaseResult.getId());
         Timestamp startTime = testCaseResultRepository.findMinimumStartTimeByParentId(parentTestCaseResult.getId());
         startTime = ObjectUtils.defaultIfNull(startTime, result.getStartTime());
@@ -301,7 +311,8 @@ public class TestCaseResultService {
     List<TestCaseResult> failedList = findAllBySuiteResultIdAndIsVisuallyPassed(result.getSuiteResultId());
     TestSuiteResult testSuiteResult = testSuiteResultService.find(result.getSuiteResultId());
     testSuiteResultService.updateVisualResult(testSuiteResult, failedList.isEmpty());
-    List<TestSuiteResult> pendingList = testSuiteResultService.findAllByEnvironmentResultIdAndIsVisuallyPassedIsNull(testSuiteResult.getEnvironmentResultId());
+    List<TestSuiteResult> pendingList = testSuiteResultService
+        .findAllByEnvironmentResultIdAndIsVisuallyPassedIsNull(testSuiteResult.getEnvironmentResultId());
     if (pendingList.isEmpty()) {
       testSuiteResultService.propagateVisualResult(testSuiteResult);
     }
@@ -313,7 +324,7 @@ public class TestCaseResultService {
 
   public void markTestCaseResultAsInProgress(TestCaseResult testCaseResult) throws ResourceNotFoundException {
     log.info(String.format("Updating test case result with status - %s, message - %s with id %s",
-      StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, testCaseResult.getId()));
+        StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, testCaseResult.getId()));
 
     testCaseResult.setStatus(StatusConstant.STATUS_IN_PROGRESS);
     testCaseResult.setMessage(AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
@@ -323,7 +334,8 @@ public class TestCaseResultService {
       TestCaseResult parentTestCaseResult = this.find(testCaseResult.getParentId());
       if (parentTestCaseResult.getStatus() != StatusConstant.STATUS_IN_PROGRESS) {
         log.info(String.format("Updating test case result(parent) with status - %s, message - %s with id %s",
-          StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, parentTestCaseResult.getId()));
+            StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS,
+            parentTestCaseResult.getId()));
         parentTestCaseResult.setStatus(StatusConstant.STATUS_IN_PROGRESS);
         parentTestCaseResult.setMessage(AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
         this.update(parentTestCaseResult);
@@ -332,16 +344,17 @@ public class TestCaseResultService {
   }
 
   public void stopIncompleteTestCaseResults(ResultConstant result, StatusConstant status,
-                                            String message, Long duration, Timestamp startTime,
-                                            Timestamp endTime, Long environmentRunId,
-                                            StatusConstant notInStatus) {
+      String message, Long duration, Timestamp startTime,
+      Timestamp endTime, Long environmentRunId,
+      StatusConstant notInStatus) {
     log.info(String.format("Updating test cases with result - %s, status - %s, message - %s" +
-      "with environment result id - %s and status not in %s", result, status, message, environmentRunId, notInStatus));
+        "with environment result id - %s and status not in %s", result, status, message, environmentRunId,
+        notInStatus));
 
     testCaseResultRepository.stopIncompleteTestCaseResults(result, status, message, duration, startTime,
-      endTime, environmentRunId, notInStatus);
+        endTime, environmentRunId, notInStatus);
     testStepResultService.stopIncompleteTestStepResults(result, message, duration, startTime,
-      endTime, environmentRunId);
+        endTime, environmentRunId);
     List<TestCaseResult> testCaseResults = testCaseResultRepository.findAllByEnvironmentResultId(environmentRunId);
     testCaseResults.forEach(testCaseResult -> {
       updateResultCounts(testCaseResult);
@@ -350,11 +363,11 @@ public class TestCaseResultService {
 
   public void stopTestCaseResultsByEnvironmentResult(String message, ResultConstant result, Long environmentRunId) {
     log.info(String.format("Updating test cases with result - %s, message - %s with environment result id %s",
-      result, message, environmentRunId));
+        result, message, environmentRunId));
 
     Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
     testCaseResultRepository.updateResultForStopped(result, message, currentTime, currentTime,
-      0L, environmentRunId);
+        0L, environmentRunId);
   }
 
   private void initiateScreenshotAnalysis(TestCaseResult result) {
@@ -371,32 +384,33 @@ public class TestCaseResultService {
     update(testCaseResult);
   }
 
-  public TestCaseResult getLastReRunResult(TestCaseResult parentRunResult){
-    if(parentRunResult.getChildResult() == null)
+  public TestCaseResult getLastReRunResult(TestCaseResult parentRunResult) {
+    if (parentRunResult.getChildResult() == null)
       return parentRunResult;
     return getLastReRunResult(parentRunResult.getChildResult());
 
   }
 
-  public List<TestCaseResult> findConsolidatedTestCaseResultsByExecutionResultId(Long executionResultId) throws ResourceNotFoundException {
+  public List<TestCaseResult> findConsolidatedTestCaseResultsByExecutionResultId(Long executionResultId)
+      throws ResourceNotFoundException {
     Map<String, TestCaseResult> consolidatedResults = new HashMap<>();
     findConsolidatedTestCaseResults(executionResultId, consolidatedResults);
     return new ArrayList<>(consolidatedResults.values());
   }
 
-  private void findConsolidatedTestCaseResults(Long testPlanResultId, Map<String, TestCaseResult> consolidatedResults) throws ResourceNotFoundException {
+  private void findConsolidatedTestCaseResults(Long testPlanResultId, Map<String, TestCaseResult> consolidatedResults)
+      throws ResourceNotFoundException {
     TestPlanResult executionResult = testPlanResultService.find(testPlanResultId);
     List<TestCaseResult> currentTestCaseResults = this.findAllByTestPlanResultId(testPlanResultId);
     currentTestCaseResults.stream().filter(testcaseResult -> {
-              String key = testcaseResult.getTestDeviceResult().getTestDeviceId()
-                      + "_" + testcaseResult.getTestSuiteResult().getTestSuite().getId()
-                      + "_" + testcaseResult.getTestCaseId();
-              return !consolidatedResults.containsKey(key);
-            }
-    ).forEach(testcaseResult -> {
       String key = testcaseResult.getTestDeviceResult().getTestDeviceId()
-              + "_" + testcaseResult.getTestSuiteResult().getTestSuite().getId()
-              + "_" + testcaseResult.getTestCaseId();
+          + "_" + testcaseResult.getTestSuiteResult().getTestSuite().getId()
+          + "_" + testcaseResult.getTestCaseId();
+      return !consolidatedResults.containsKey(key);
+    }).forEach(testcaseResult -> {
+      String key = testcaseResult.getTestDeviceResult().getTestDeviceId()
+          + "_" + testcaseResult.getTestSuiteResult().getTestSuite().getId()
+          + "_" + testcaseResult.getTestCaseId();
       consolidatedResults.put(key, testcaseResult);
     });
 
@@ -404,34 +418,42 @@ public class TestCaseResultService {
       this.findConsolidatedTestCaseResults(executionResult.getParentResult().getId(), consolidatedResults);
 
   }
+
   public void export(TestCaseResult testCaseResult, XLSUtil wrapper) throws ResourceNotFoundException {
     wrapper.getWorkbook().setSheetName(wrapper.getWorkbook().getSheetIndex(wrapper.getSheet()),
-            "Run result summary");
+        "Run result summary");
     setResultDetails(testCaseResult, wrapper);
     setTestCasesSummary(testCaseResult, wrapper);
     setDetailedTestCaseList(testCaseResult, wrapper);
   }
 
   private void setResultDetails(TestCaseResult testCaseResult, XLSUtil wrapper)
-          throws ResourceNotFoundException {
+      throws ResourceNotFoundException {
     setHeading(wrapper, "Execution Details");
     setDetailsKeyValue("Test Plan Name", testCaseResult.getTestPlanResult().getTestPlan().getName(), wrapper);
     setDetailsKeyValue("Test Machine Name", testCaseResult.getTestDeviceResult().getTestDevice().getTitle(), wrapper);
     setDetailsKeyValue("Test Suite Name", testCaseResult.getTestSuite().getName(), wrapper);
     setDetailsKeyValue("Test Case Name", testCaseResult.getTestCase().getName(), wrapper);
     if (testCaseResult.getTestCase().getDescription() != null)
-      setDetailsKeyValue("Description", testCaseResult.getTestCase().getDescription().replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
+      setDetailsKeyValue("Description", testCaseResult.getTestCase().getDescription()
+          .replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
     if (testCaseResult.getIteration() != null) {
       setDetailsKeyValue("Iteration", testCaseResult.getIteration(), wrapper);
     }
 
     setDetailsKeyValue("RunId", testCaseResult.getId().toString(), wrapper);
     setDetailsKeyValue("Build No", testCaseResult.getTestPlanResult().getBuildNo(), wrapper);
-   // setDetailsKeyValue("Triggered By", userService.find(testCaseResult.getTestPlanResult().getExecutedBy()).getUserName(), wrapper);
+    // setDetailsKeyValue("Triggered By",
+    // userService.find(testCaseResult.getTestPlanResult().getExecutedBy()).getUserName(),
+    // wrapper);
     setDetailsKeyValue("Execution Start Time", testCaseResult.getTestPlanResult().getStartTime().toString(), wrapper);
-    setDetailsKeyValue("Execution End Time", testCaseResult.getTestPlanResult().getEndTime() != null ? testCaseResult.getTestPlanResult().getEndTime().toString() : "-", wrapper);
+    setDetailsKeyValue("Execution End Time",
+        testCaseResult.getTestPlanResult().getEndTime() != null
+            ? testCaseResult.getTestPlanResult().getEndTime().toString()
+            : "-",
+        wrapper);
     setDetailsKeyValue("Execution Result",
-            testCaseResult.getTestPlanResult().getResult().getName(), wrapper);
+        testCaseResult.getTestPlanResult().getResult().getName(), wrapper);
     setDetailsKeyValue("Execution Message", testCaseResult.getTestPlanResult().getMessage(), wrapper);
   }
 
@@ -454,12 +476,12 @@ public class TestCaseResultService {
 
   private void setTestCasesSummary(TestCaseResult testCaseResult, XLSUtil wrapper) {
     setHeading(wrapper, "Summary");
-    Object[] keys = {"Total Test Steps", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped"};
-    Object[] counts = {testCaseResult.getTotalCount(), testCaseResult.getQueuedCount(),
-            testCaseResult.getPassedCount(), testCaseResult.getFailedCount(), testCaseResult.getAbortedCount(),
-            testCaseResult.getNotExecutedCount(),
-            //testCaseResult.getPreRequisiteFailedCount(),
-            testCaseResult.getStoppedCount()};
+    Object[] keys = { "Total Test Steps", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped" };
+    Object[] counts = { testCaseResult.getTotalCount(), testCaseResult.getQueuedCount(),
+        testCaseResult.getPassedCount(), testCaseResult.getFailedCount(), testCaseResult.getAbortedCount(),
+        testCaseResult.getNotExecutedCount(),
+        // testCaseResult.getPreRequisiteFailedCount(),
+        testCaseResult.getStoppedCount() };
     setCellsHorizontally(wrapper, keys, true);
     setCellsHorizontally(wrapper, counts, false);
   }
@@ -478,9 +500,10 @@ public class TestCaseResultService {
     }
   }
 
-  private void setDetailedTestCaseList(TestCaseResult testCaseResult, XLSUtil wrapper) throws ResourceNotFoundException {
+  private void setDetailedTestCaseList(TestCaseResult testCaseResult, XLSUtil wrapper)
+      throws ResourceNotFoundException {
     setHeading(wrapper, "Test Steps List");
-    String[] keys = {"Test Step", "Result", "Start Time", "End Time", "Visual Test Results"};
+    String[] keys = { "Test Step", "Result", "Start Time", "End Time", "Visual Test Results" };
     setCellsHorizontally(wrapper, keys, true);
     List<TestStepResult> testStepResults = testStepResultService.findAllByTestCaseResultId(testCaseResult.getId());
     for (TestStepResult testStepResult : testStepResults) {
@@ -488,24 +511,26 @@ public class TestCaseResultService {
       String testStepType = testStepResult.getStepDetails().getType().toString();
       String conditionType = testStepResult.getStepDetails().getConditionType().toString();
       if (testStepType.equals(TestStepType.STEP_GROUP.getId().toString())) {
-        action = testCaseService.find(Long.valueOf(testStepResult.getStepDetails().getStepGroupId().toString())).getName();
+        action = testCaseService.find(Long.valueOf(testStepResult.getStepDetails().getStepGroupId().toString()))
+            .getName();
       } else if (testStepType.equals(TestStepType.WHILE_LOOP.getId().toString())) {
         action = TestStepConditionType.LOOP_WHILE.getName();
       } else if (testStepType.equals(TestStepType.FOR_LOOP.getId().toString()) ||
-              (conditionType.equals(TestStepConditionType.LOOP_FOR.getName()))) {
+          (conditionType.equals(TestStepConditionType.LOOP_FOR.getName()))) {
         StepResultForLoopMetadata loopData = testStepResult.getMetadata().getForLoop();
         String index = String.valueOf(loopData.getIndex());
         String testdata = loopData.getTestDataName();
         String iteration = loopData.getIteration();
         action = "Loop Iteration #" + index + " :: " + testdata + " - " + iteration;
       } else if (testStepType.equals(TestStepType.BREAK_LOOP.getId().toString())
-              || testStepType.equals(TestStepType.CONTINUE_LOOP.getId().toString())
-              || testStepType.equals(TestStepType.CUSTOM_FUNCTION.getId().toString())) {
+          || testStepType.equals(TestStepType.CONTINUE_LOOP.getId().toString())
+          || testStepType.equals(TestStepType.CUSTOM_FUNCTION.getId().toString())) {
         action = testStepResult.getStepDetails().getAction();
       } else if (testStepType.equals(TestStepType.REST_STEP.getId().toString())
-              || testStepResult.getGroupResultId() != null || testStepResult.getParentResultId() != null) {
+          || testStepResult.getGroupResultId() != null || testStepResult.getParentResultId() != null) {
         if (testStepResult.getStepDetails().getConditionType() != null
-                && testStepResult.getStepDetails().getConditionType().toString().equals(TestStepConditionType.CONDITION_ELSE.getId().toString())) {
+            && testStepResult.getStepDetails().getConditionType().toString()
+                .equals(TestStepConditionType.CONDITION_ELSE.getId().toString())) {
           action = TestStepConditionType.CONDITION_ELSE.getName();
         } else {
           action = testStepResult.getStepDetails().getAction();
@@ -517,12 +542,12 @@ public class TestCaseResultService {
         else
           action = testStepResult.getStepDetails().getAction();
       }
-      Optional<StepResultScreenshotComparison> screenshotComparison = stepResultScreenshotComparisonService.findByTestStepResultId(testStepResult.getId());
-      Object[] values = {action, testStepResult.getResult().getName(),
-              testStepResult.getStartTime(), testStepResult.getEndTime(),
-              screenshotComparison.isPresent() ? screenshotComparison.get().getDiffCoordinates() == null ||
-                      screenshotComparison.get().getDiffCoordinates().equals("[]") ? "PASS" :
-                      "FAIL" :"N/A" };
+      Optional<StepResultScreenshotComparison> screenshotComparison = stepResultScreenshotComparisonService
+          .findByTestStepResultId(testStepResult.getId());
+      Object[] values = { action, testStepResult.getResult().getName(),
+          testStepResult.getStartTime(), testStepResult.getEndTime(),
+          screenshotComparison.isPresent() ? screenshotComparison.get().getDiffCoordinates() == null ||
+              screenshotComparison.get().getDiffCoordinates().equals("[]") ? "PASS" : "FAIL" : "N/A" };
       setCellsHorizontally(wrapper, values, false);
     }
   }

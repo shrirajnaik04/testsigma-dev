@@ -87,9 +87,12 @@ public class SystemTrayService {
       setupMenu();
 
       log.info("System Tray initialized successfully");
-    } catch (Exception e) {
-      log.error("Failed to initialize System Tray: {}", e.getMessage(), e);
+    } catch (Throwable e) {
+      // Catch Throwable to handle both Exception and Error (including
+      // IllegalAccessError)
+      log.warn("Failed to initialize System Tray: {} - Agent will continue without tray icon", e.getMessage());
       isHeadless = true;
+      systemTray = null;
     }
   }
 

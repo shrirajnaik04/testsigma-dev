@@ -42,15 +42,33 @@ export class ChromeRecordButtonComponent implements OnInit {
   }
 
   stopRecoding() {
-    this.chromeRecorderService.stopSpying();
+    console.log('[ChromeRecorder] Stop button clicked, calling stopSpying with isStep=true');
+    this.chromeRecorderService.stopSpying(true);
     this.chromeRecorderService.isStepRecorder = false;
+    // Workaround: Force page reload after stopping recording to show recorded steps
+    console.log('[ChromeRecorder] Scheduling page reload after stop');
+    setTimeout(() => {
+      console.log('[ChromeRecorder] Executing page reload');
+      window.location.href = window.location.href;
+    }, 1500);
   }
 
   openRecorderPopup() {
-    if(this.chromeRecorderService.isInstalled) {
+    // For local development, bypass the install check and allow recording
+    // The legacy extension should work with localhost if loaded as unpacked
+    const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    
+    if(this.chromeRecorderService.isInstalled || isLocalDev) {
+      console.log('[ChromeRecorder] Extension detected or local dev mode, getting step list');
+      if (!this.chromeRecorderService.isInstalled && isLocalDev) {
+        console.warn('[ChromeRecorder] Running in local dev mode - extension ping not received, proceeding anyway');
+        console.warn('[ChromeRecorder] Make sure the extension is loaded and refresh the page');
+      }
       this.chromeRecorderService.getStepList();
-    } else
+    } else {
+      console.log('[ChromeRecorder] Extension not installed, showing install dialog');
       this.openFirstInstallChrome()
+    }
   }
 
   openFirstInstallChrome() {

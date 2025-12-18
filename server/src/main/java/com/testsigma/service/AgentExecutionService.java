@@ -762,20 +762,39 @@ public class AgentExecutionService {
 
   private List<TestSuiteEntityDTO> loadTestSuites(TestDeviceResult testDeviceResult, StatusConstant inStatus) {
     List<TestSuiteEntityDTO> testSuiteEntityDTOS = new ArrayList<>();
-    List<TestSuiteResult> testSuiteResults = this.testSuiteResultService.findPendingTestSuiteResults(testDeviceResult,
-        inStatus);
+    List<TestSuiteResult> testSuiteResults;
+
+    // For Hybrid execution, find by result (QUEUED) instead of status
+    // This handles cases where status was changed but execution hasn't completed
+    if (testDeviceResult.getTestPlanLabType() == TestPlanLabType.Hybrid) {
+      testSuiteResults = this.testSuiteResultService.findPendingTestSuiteResultsByResult(testDeviceResult);
+      log.info("Found " + testSuiteResults.size() + " test suites by QUEUED result for Hybrid execution");
+    } else {
+      testSuiteResults = this.testSuiteResultService.findPendingTestSuiteResults(testDeviceResult, inStatus);
+    }
 
     for (TestSuiteResult testSuiteResult : testSuiteResults) {
       TestSuiteEntityDTO testSuiteEntity = this.testSuiteResultMapper.map(testSuiteResult);
-      testSuiteEntity.setTestCases(loadTestCases(testSuiteResult, inStatus));
+      testSuiteEntity.setTestCases(loadTestCases(testSuiteResult, inStatus, testDeviceResult.getTestPlanLabType()));
       testSuiteEntityDTOS.add(testSuiteEntity);
     }
     return testSuiteEntityDTOS;
   }
 
   private List<TestCaseEntityDTO> loadTestCases(TestSuiteResult testSuiteResult, StatusConstant inStatus) {
-    List<TestCaseResult> testCaseResults = this.testCaseResultService.findActiveSuiteTestCaseResults(
-        testSuiteResult.getId(), inStatus);
+    return loadTestCases(testSuiteResult, inStatus, null);
+  }
+
+  private List<TestCaseEntityDTO> loadTestCases(TestSuiteResult testSuiteResult, StatusConstant inStatus,
+      TestPlanLabType labType) {
+    List<TestCaseResult> testCaseResults;
+
+    // For Hybrid execution, find by result (QUEUED) instead of status
+    if (labType == TestPlanLabType.Hybrid) {
+      testCaseResults = this.testCaseResultService.findActiveSuiteTestCaseResultsByResult(testSuiteResult.getId());
+    } else {
+      testCaseResults = this.testCaseResultService.findActiveSuiteTestCaseResults(testSuiteResult.getId(), inStatus);
+    }
     List<TestCaseEntityDTO> testCases = new ArrayList<>();
 
     for (TestCaseResult testCaseResult : testCaseResults) {
@@ -1358,10 +1377,10 @@ public class AgentExecutionService {
       TestPlanLabType testPlanLabType, Agent agent)
       throws TestsigmaException {
     PlatformOsVersion platformOsVersion = null;
+    Platform platform = null;
+    String osVersion = null;
 
     if (testPlanLabType == TestPlanLabType.Hybrid) {
-      Platform platform = null;
-      String osVersion = null;
       if ((testDevice.getWorkspaceVersion().getWorkspace().getWorkspaceType().isWeb()) && agent != null) {
         platform = agent.getOsType().getPlatform();
         osVersion = agent.getPlatformOsVersion(agent.getOsType().getPlatform());
@@ -1376,16 +1395,29 @@ public class AgentExecutionService {
           + testPlanLabType);
       platformOsVersion = platformsService.getPlatformOsVersion(platform, osVersion,
           testDevice.getWorkspaceVersion().getWorkspace().getWorkspaceType(), testPlanLabType);
+
+      // For Hybrid execution, if platformOsVersion is null, use local platform info
+      // from agent
+      if (platformOsVersion == null && platform != null) {
+        log.info("PlatformOsVersion is null for Hybrid execution, using local platform info");
+        settings.setPlatform(platform);
+        settings.setOsVersion(osVersion);
+        return;
+      }
     } else {
       log.info("PlatformOsVersionId:" + testDevice.getPlatformOsVersionId() + ", TestPlanLabType: " + testPlanLabType);
       platformOsVersion = platformsService.getPlatformOsVersion(testDevice.getPlatformOsVersionId(), testPlanLabType);
     }
     log.info("PlatformOsVersion: " + platformOsVersion);
-    if (testPlanLabType != TestPlanLabType.PrivateGrid)
-      settings.setPlatform(platformOsVersion.getPlatform());
-    else {
+    if (testPlanLabType != TestPlanLabType.PrivateGrid) {
+      if (platformOsVersion != null) {
+        settings.setPlatform(platformOsVersion.getPlatform());
+      } else if (platform != null) {
+        settings.setPlatform(platform);
+      }
+    } else {
       settings.setPlatform(testDevice.getPlatform());
-      if (TestPlanLabType.Hybrid == testPlanLabType) {
+      if (TestPlanLabType.Hybrid == testPlanLabType && platformOsVersion != null) {
         settings.setOsVersion(platformOsVersion.getVersion());
       }
     }
@@ -1395,14 +1427,17 @@ public class AgentExecutionService {
       TestPlanLabType testPlanLabType, Agent agent, EnvironmentEntityDTO environmentEntityDTO)
       throws TestsigmaException {
     PlatformBrowserVersion platformBrowserVersion = null;
+    Browsers browser = null;
+    String browserVersion = null;
+
     log.info("Agent: " + agent);
     log.info("TestPlanLabType: " + testPlanLabType);
     if (agent != null && testPlanLabType == TestPlanLabType.Hybrid) {
       Platform platform = agent.getOsType().getPlatform();
       String osVersion = agent.getPlatformOsVersion(platform);
       log.info("Platform: " + platform + ", OsVersion: " + osVersion);
-      Browsers browser = OSBrowserType.getBrowser(testDevice.getBrowser());
-      String browserVersion = agent.getBrowserVersion(browser.toString());
+      browser = OSBrowserType.getBrowser(testDevice.getBrowser());
+      browserVersion = agent.getBrowserVersion(browser.toString());
       log.info("Browser: " + browser + ", BrowserVersion: " + browserVersion);
       platformBrowserVersion = platformsService.getPlatformBrowserVersion(platform, osVersion, browser, browserVersion,
           testPlanLabType);
@@ -1413,26 +1448,50 @@ public class AgentExecutionService {
           testPlanLabType);
     }
     log.info("PlatformBrowserVersion: " + platformBrowserVersion);
-    if (testPlanLabType.isHybrid()) {
+
+    // For Hybrid execution, if platformBrowserVersion is null, use local browser
+    // info from agent
+    if (testPlanLabType == TestPlanLabType.Hybrid && platformBrowserVersion == null && browser != null) {
+      log.info("PlatformBrowserVersion is null for Hybrid execution, using local browser info");
+      settings.setBrowser(browser.name());
+      settings.setBrowserVersion(browserVersion);
+      // For hybrid, we need to set a driver path - use the browser version folder
+      String driverPath = platformsService.getDriverPath(agent.getOsType().getPlatform(),
+          browserVersion, browser, browserVersion);
+      settings.setHybridBrowserDriverPath(driverPath);
+      return;
+    }
+
+    if (testPlanLabType.isHybrid() && platformBrowserVersion != null) {
       matchHybridBrowserVersion(agent, platformBrowserVersion, testDevice, platformBrowserVersion.getName(),
           environmentEntityDTO);
     }
-    if (testPlanLabType != TestPlanLabType.PrivateGrid)
-      settings.setBrowser(platformBrowserVersion.getName().name());
-    else
+    if (testPlanLabType != TestPlanLabType.PrivateGrid) {
+      if (platformBrowserVersion != null) {
+        settings.setBrowser(platformBrowserVersion.getName().name());
+      } else if (browser != null) {
+        settings.setBrowser(browser.name());
+      }
+    } else {
       settings.setBrowser(Browsers.getBrowser(testDevice.getBrowser()).name());
+    }
 
     if (testPlanLabType == TestPlanLabType.Hybrid) {
-      settings.setBrowserVersion(platformBrowserVersion.getVersion());
-      settings.setHybridBrowserDriverPath(
-          platformsService.getDriverPath(platformBrowserVersion.getPlatform(),
-              platformBrowserVersion.getVersion(), platformBrowserVersion.getName(),
-              platformBrowserVersion.getDriverVersion()));
-    } else {
-      if (testPlanLabType != TestPlanLabType.PrivateGrid)
+      if (platformBrowserVersion != null) {
         settings.setBrowserVersion(platformBrowserVersion.getVersion());
-      else
+        settings.setHybridBrowserDriverPath(
+            platformsService.getDriverPath(platformBrowserVersion.getPlatform(),
+                platformBrowserVersion.getVersion(), platformBrowserVersion.getName(),
+                platformBrowserVersion.getDriverVersion()));
+      }
+    } else {
+      if (testPlanLabType != TestPlanLabType.PrivateGrid) {
+        if (platformBrowserVersion != null) {
+          settings.setBrowserVersion(platformBrowserVersion.getVersion());
+        }
+      } else {
         settings.setBrowserVersion(testDevice.getBrowserVersion());
+      }
     }
   }
 

@@ -34,7 +34,7 @@ import java.util.List;
 
 @Log4j2
 @Service
-@RequiredArgsConstructor(onConstructor = @__({@Autowired, @Lazy}))
+@RequiredArgsConstructor(onConstructor = @__({ @Autowired, @Lazy }))
 public class TestSuiteResultService {
   private final TestSuiteResultRepository testSuiteResultRepository;
   private final TestCaseResultService testCaseResultService;
@@ -43,8 +43,8 @@ public class TestSuiteResultService {
 
   public TestSuiteResult find(Long testsuiteResultId) throws ResourceNotFoundException {
     return testSuiteResultRepository.findById(testsuiteResultId)
-      .orElseThrow(() -> new ResourceNotFoundException(
-        "TestSuiteResult Resource not found with id:" + testsuiteResultId));
+        .orElseThrow(() -> new ResourceNotFoundException(
+            "TestSuiteResult Resource not found with id:" + testsuiteResultId));
   }
 
   public Page<TestSuiteResult> findAll(Specification<TestSuiteResult> spec, Pageable pageable) {
@@ -55,7 +55,8 @@ public class TestSuiteResultService {
     return this.testSuiteResultRepository.findAllByEnvironmentResultId(environmentResultId);
   }
 
-  public List<TestSuiteResult> findAllByEnvironmentResultIdAndResultIsNot(Long environmentResultId, ResultConstant result) {
+  public List<TestSuiteResult> findAllByEnvironmentResultIdAndResultIsNot(Long environmentResultId,
+      ResultConstant result) {
     return this.testSuiteResultRepository.findAllByEnvironmentResultIdAndResultIsNot(environmentResultId, result);
   }
 
@@ -68,13 +69,23 @@ public class TestSuiteResultService {
   }
 
   public List<TestSuiteResult> findPendingTestSuiteResults(TestDeviceResult testDeviceResult, StatusConstant status) {
-    return this.testSuiteResultRepository.
-      findByEnvironmentResultIdAndStatusOrderByPositionAsc(testDeviceResult.getId(), status);
+    return this.testSuiteResultRepository.findByEnvironmentResultIdAndStatusOrderByPositionAsc(testDeviceResult.getId(),
+        status);
+  }
+
+  /**
+   * Find pending test suite results by result (QUEUED) regardless of status.
+   * This is useful for Hybrid execution where status may have changed but result
+   * is still QUEUED.
+   */
+  public List<TestSuiteResult> findPendingTestSuiteResultsByResult(TestDeviceResult testDeviceResult) {
+    return this.testSuiteResultRepository.findByEnvironmentResultIdAndResultOrderByPositionAsc(testDeviceResult.getId(),
+        ResultConstant.QUEUED);
   }
 
   private List<TestSuiteResult> findAllByEnvironmentResultIdAndIsVisuallyPassed(Long environmentResultId) {
     return this.testSuiteResultRepository.findAllByEnvironmentResultIdAndIsVisuallyPassed(environmentResultId,
-      false);
+        false);
   }
 
   public List<TestSuiteResult> findAllByEnvironmentResultIdAndIsVisuallyPassedIsNull(Long environmentResultId) {
@@ -98,23 +109,23 @@ public class TestSuiteResultService {
   }
 
   public void updateResult(ResultConstant result, StatusConstant status, String message, Long duration,
-                           Timestamp startTime, Timestamp endTime, Long environmentRunId,
-                           StatusConstant statusConstant) {
+      Timestamp startTime, Timestamp endTime, Long environmentRunId,
+      StatusConstant statusConstant) {
     log.info(String.format("Updating test suites with result - %s, status - %s, message - %s with environment result " +
-      "id - %s and status is %s ", result, status, message, environmentRunId, statusConstant));
+        "id - %s and status is %s ", result, status, message, environmentRunId, statusConstant));
 
     testSuiteResultRepository.updateTestSuiteResult(result, message, status, duration, startTime, endTime,
-      environmentRunId, statusConstant);
+        environmentRunId, statusConstant);
   }
 
   public void updateResultByResult(ResultConstant result, StatusConstant status, String message, Long duration,
-                           Timestamp startTime, Timestamp endTime, Long environmentRunId,
-                           ResultConstant resultConstant) {
+      Timestamp startTime, Timestamp endTime, Long environmentRunId,
+      ResultConstant resultConstant) {
     log.info(String.format("Updating test suites with result - %s, status - %s, message - %s with environment result " +
-            "id - %s and result is %s ", result, status, message, environmentRunId, resultConstant));
+        "id - %s and result is %s ", result, status, message, environmentRunId, resultConstant));
 
     testSuiteResultRepository.updateTestSuiteResultByResultCheck(result, message, status, duration, startTime, endTime,
-            environmentRunId, resultConstant);
+        environmentRunId, resultConstant);
   }
 
   public TestSuiteResult getFirstParentResult(Long childResultId) throws ResourceNotFoundException {
@@ -126,39 +137,41 @@ public class TestSuiteResultService {
 
   public void stopTestSuiteResultsByEnvironmentResult(String message, ResultConstant result, Long environmentRunId) {
     log.info(String.format("Updating test suites with result - %s, status - %s, message - %s with environment result " +
-      "id - %s ", result, StatusConstant.STATUS_COMPLETED, message, environmentRunId));
+        "id - %s ", result, StatusConstant.STATUS_COMPLETED, message, environmentRunId));
 
     Timestamp currentTime = new Timestamp(java.lang.System.currentTimeMillis());
     testSuiteResultRepository.updateResultForStopped(result, message,
-      currentTime, currentTime, 0L, environmentRunId);
+        currentTime, currentTime, 0L, environmentRunId);
   }
 
-  public void stopIncompleteTestSuiteResults(ResultConstant result, StatusConstant status, String message, Long duration,
-                                             Timestamp startTime, Timestamp endTime, Long environmentRunId,
-                                             StatusConstant notInStatus) {
+  public void stopIncompleteTestSuiteResults(ResultConstant result, StatusConstant status, String message,
+      Long duration,
+      Timestamp startTime, Timestamp endTime, Long environmentRunId,
+      StatusConstant notInStatus) {
     log.info(String.format("Updating test suites with result - %s, status - %s, message - %s" +
-      "with environment result id - %s and status not in %s", result, status, message, environmentRunId, notInStatus));
+        "with environment result id - %s and status not in %s", result, status, message, environmentRunId,
+        notInStatus));
 
     testSuiteResultRepository.stopIncompleteTestSuiteResults(result, message, status, duration, startTime, endTime,
-      environmentRunId, notInStatus);
+        environmentRunId, notInStatus);
   }
 
   public void markTestSuiteResultAsInFlight(TestSuiteResult testSuiteResult, StatusConstant status) {
     log.info(String.format("Updating test suites with status - %s, message - %s with test suite result id - %s",
-      StatusConstant.STATUS_PRE_FLIGHT, AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, testSuiteResult.getId()));
+        StatusConstant.STATUS_PRE_FLIGHT, AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, testSuiteResult.getId()));
 
     Timestamp currentTime = new Timestamp(System.currentTimeMillis());
     testSuiteResult.setStatus(StatusConstant.STATUS_PRE_FLIGHT);
     testSuiteResult.setMessage(AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT);
     this.update(testSuiteResult);
     testCaseResultService.updateResultByTestSuiteId(ResultConstant.QUEUED, StatusConstant.STATUS_PRE_FLIGHT,
-      AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L, currentTime, currentTime,
-      testSuiteResult.getId(), status);
+        AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L, currentTime, currentTime,
+        testSuiteResult.getId(), status);
   }
 
   public void markTestSuiteResultAsInProgress(TestSuiteResult testSuiteResult, StatusConstant status) {
     log.info(String.format("Updating test suites with status - %s, message - %s with test suite result id - %s",
-      StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, testSuiteResult.getId()));
+        StatusConstant.STATUS_IN_PROGRESS, AutomatorMessages.MSG_EXECUTION_IN_PROGRESS, testSuiteResult.getId()));
 
     Timestamp currentTime = new Timestamp(System.currentTimeMillis());
     testSuiteResult.setStartTime(currentTime);
@@ -166,13 +179,13 @@ public class TestSuiteResultService {
     testSuiteResult.setMessage(AutomatorMessages.MSG_EXECUTION_IN_PROGRESS);
     this.update(testSuiteResult);
     testCaseResultService.updateResultByTestSuiteId(ResultConstant.QUEUED, StatusConstant.STATUS_IN_PROGRESS,
-      AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L, currentTime, currentTime,
-      testSuiteResult.getId(), status);
+        AutomatorMessages.MSG_EXECUTION_PRE_FLIGHT, 0L, currentTime, currentTime,
+        testSuiteResult.getId(), status);
   }
 
   public void markTestSuiteResultAsFailed(TestSuiteResult testSuiteResult, String message, StatusConstant status) {
     log.info(String.format("Updating test suites with result - %s, status - %s, message - %s with test suite result " +
-      "id - %s", ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
+        "id - %s", ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
 
     Timestamp currentTime = new Timestamp(System.currentTimeMillis());
     testSuiteResult.setResult(ResultConstant.FAILURE);
@@ -183,8 +196,8 @@ public class TestSuiteResultService {
     testSuiteResult.setDuration(0L);
     this.update(testSuiteResult);
     testCaseResultService.updateResultByTestSuiteId(ResultConstant.FAILURE, StatusConstant.STATUS_COMPLETED,
-      message, 0L, currentTime, currentTime,
-      testSuiteResult.getId(), status);
+        message, 0L, currentTime, currentTime,
+        testSuiteResult.getId(), status);
   }
 
   public void updateResult(TestSuiteResultRequest testSuiteResultRequest) throws TestsigmaException {
@@ -202,18 +215,18 @@ public class TestSuiteResultService {
   public void updateConsolidatedResults(TestSuiteResult testSuiteResult) throws TestsigmaException {
     try {
       Integer pendingTestCaseResultCount = testCaseResultService
-        .countAllBySuiteResultIdAndStatusIsNot(testSuiteResult.getId(), StatusConstant.STATUS_COMPLETED);
+          .countAllBySuiteResultIdAndStatusIsNot(testSuiteResult.getId(), StatusConstant.STATUS_COMPLETED);
 
       if (pendingTestCaseResultCount == 0) {
         ResultConstant maxResult = testCaseResultService.findBySuiteResultIdAndMaxResult(testSuiteResult.getId());
         log.info("All test case results in test suite result[" + testSuiteResult.getId()
-          + "] are done. Updating the environment result with final result - " + maxResult);
-        String message = ResultConstant.SUCCESS.equals(maxResult) ? MessageConstants.TEST_PLAN_COMPLETED :
-          (ResultConstant.STOPPED.equals(maxResult)) ?
-            AutomatorMessages.MSG_USER_ABORTED_EXECUTION : MessageConstants.TEST_PLAN_FAILURE;
+            + "] are done. Updating the environment result with final result - " + maxResult);
+        String message = ResultConstant.SUCCESS.equals(maxResult) ? MessageConstants.TEST_PLAN_COMPLETED
+            : (ResultConstant.STOPPED.equals(maxResult)) ? AutomatorMessages.MSG_USER_ABORTED_EXECUTION
+                : MessageConstants.TEST_PLAN_FAILURE;
 
         log.info(String.format("Updating test suites with max result - %s, status - %s, message - %s with test suite " +
-          "result id - %s", maxResult, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
+            "result id - %s", maxResult, StatusConstant.STATUS_COMPLETED, message, testSuiteResult.getId()));
 
         testSuiteResult.setResult(maxResult);
         testSuiteResult.setStatus(StatusConstant.STATUS_COMPLETED);
@@ -223,7 +236,7 @@ public class TestSuiteResultService {
         testSuiteResultRepository.save(testSuiteResult);
       } else {
         log.info("Some test case results in test suite result[" + testSuiteResult.getId()
-          + "] are still pending. Waiting for them to finish before updating the final result");
+            + "] are still pending. Waiting for them to finish before updating the final result");
       }
     } catch (Exception e) {
       throw new TestsigmaException(e.getMessage(), e);
@@ -243,11 +256,11 @@ public class TestSuiteResultService {
 
   public void propagateVisualResult(TestSuiteResult testSuiteResult) {
     List<TestSuiteResult> failedList = findAllByEnvironmentResultIdAndIsVisuallyPassed(
-      testSuiteResult.getEnvironmentResultId());
+        testSuiteResult.getEnvironmentResultId());
     TestDeviceResult testDeviceResult = testSuiteResult.getTestDeviceResult();
     testDeviceResultService.updateVisualResult(testDeviceResult, failedList.isEmpty());
     List<TestDeviceResult> pendingList = testDeviceResultService.findAllByTestPlanResultIdAndIsVisuallyPassedIsNull(
-      testDeviceResult.getTestPlanResultId());
+        testDeviceResult.getTestPlanResultId());
     if (pendingList.isEmpty()) {
       testDeviceResultService.propagateVisualResult(testDeviceResult);
     }
@@ -262,57 +275,64 @@ public class TestSuiteResultService {
     testSuiteResultMapper.merge(testCaseGroupResultRequest, testCaseGroupResult);
     update(testCaseGroupResult);
   }
+
   public void export(TestSuiteResult testSuiteResult, XLSUtil wrapper) throws ResourceNotFoundException {
     wrapper.getWorkbook().setSheetName(wrapper.getWorkbook().getSheetIndex(wrapper.getSheet()),
-            "Run result summary");
+        "Run result summary");
     setResultDetails(testSuiteResult, wrapper);
     setTestCasesSummary(testSuiteResult, wrapper);
     setDetailedTestCaseList(testSuiteResult, wrapper);
   }
 
   private void setResultDetails(TestSuiteResult testSuiteResult, XLSUtil wrapper)
-          throws ResourceNotFoundException {
+      throws ResourceNotFoundException {
     setHeading(wrapper, "TestPlan Details");
     setDetailsKeyValue("Test Plan Name", testSuiteResult.getTestPlanResult().getTestPlan().getName(), wrapper);
     setDetailsKeyValue("Test Machine Name", testSuiteResult.getTestDeviceResult().getTestDevice().getTitle(), wrapper);
     setDetailsKeyValue("Test Suite Name", testSuiteResult.getTestSuite().getName(), wrapper);
     if (testSuiteResult.getTestSuite().getDescription() != null)
-      setDetailsKeyValue("Description", testSuiteResult.getTestSuite().getDescription().replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
+      setDetailsKeyValue("Description", testSuiteResult.getTestSuite().getDescription()
+          .replaceAll("\\&([a-z0-9]+|#[0-9]{1,6}|#x[0-9a-fA-F]{1,6});|\\<.*?\\>", ""), wrapper);
     setDetailsKeyValue("RunId", testSuiteResult.getId().toString(), wrapper);
     setDetailsKeyValue("Build No", testSuiteResult.getTestPlanResult().getBuildNo(), wrapper);
-//    setDetailsKeyValue("Triggered By", userService.find(testSuiteResult.getTestPlanResult().getExecutedBy()).getUserName(), wrapper);
+    // setDetailsKeyValue("Triggered By",
+    // userService.find(testSuiteResult.getTestPlanResult().getExecutedBy()).getUserName(),
+    // wrapper);
     setDetailsKeyValue("TestPlan Start Time", testSuiteResult.getTestPlanResult().getStartTime().toString(), wrapper);
-    setDetailsKeyValue("TestPlan End Time", testSuiteResult.getEndTime() != null ? testSuiteResult.getEndTime().toString() : "-", wrapper);
+    setDetailsKeyValue("TestPlan End Time",
+        testSuiteResult.getEndTime() != null ? testSuiteResult.getEndTime().toString() : "-", wrapper);
     setDetailsKeyValue("TestPlan Result",
-            testSuiteResult.getTestPlanResult().getResult().getName(), wrapper);
+        testSuiteResult.getTestPlanResult().getResult().getName(), wrapper);
     setDetailsKeyValue("TestPlan Message", testSuiteResult.getTestPlanResult().getMessage(), wrapper);
   }
 
   private void setDetailedTestCaseList(TestSuiteResult testSuiteResult, XLSUtil wrapper) {
     setHeading(wrapper, "Test Cases List");
-    String[] keys = {"Test Case", "Test Machine", "Result", "Start Time", "End Time", "Visual Test Results"};
+    String[] keys = { "Test Case", "Test Machine", "Result", "Start Time", "End Time", "Visual Test Results" };
     setCellsHorizontally(wrapper, keys, true);
     List<TestCaseResult> testCaseResults = testCaseResultService.findAllBySuiteResultId(testSuiteResult.getId());
     for (TestCaseResult testCaseResult : testCaseResults) {
-      Object[] values = {testCaseResult.getTestCase().getName(),
-              testCaseResult.getTestDeviceResult().getTestDevice().getTitle(),
-              testCaseResult.getResult().getName(), testCaseResult.getStartTime(),
-              testCaseResult.getEndTime(), testCaseResult.getIsVisuallyPassed() == null ? "N/A" : testCaseResult.getIsVisuallyPassed() ? "PASS" : "FAIL"};
+      Object[] values = { testCaseResult.getTestCase().getName(),
+          testCaseResult.getTestDeviceResult().getTestDevice().getTitle(),
+          testCaseResult.getResult().getName(), testCaseResult.getStartTime(),
+          testCaseResult.getEndTime(), testCaseResult.getIsVisuallyPassed() == null ? "N/A"
+              : testCaseResult.getIsVisuallyPassed() ? "PASS" : "FAIL" };
       setCellsHorizontally(wrapper, values, false);
     }
   }
 
   private void setTestCasesSummary(TestSuiteResult testSuiteResult, XLSUtil wrapper) {
     setHeading(wrapper, "Summary");
-    Object[] keys = {"Total Test Cases", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped"};
-    Object[] counts = {testSuiteResult.getTotalCount(), testSuiteResult.getQueuedCount(),
-            testSuiteResult.getPassedCount(), testSuiteResult.getFailedCount(), testSuiteResult.getAbortedCount(),
-            testSuiteResult.getNotExecutedCount(),
-            //testSuiteResult.getPreRequisiteFailedCount(),
-            testSuiteResult.getStoppedCount()};
+    Object[] keys = { "Total Test Cases", "Queued", "Passed", "Failed", "Aborted", "Not Executed", "Stopped" };
+    Object[] counts = { testSuiteResult.getTotalCount(), testSuiteResult.getQueuedCount(),
+        testSuiteResult.getPassedCount(), testSuiteResult.getFailedCount(), testSuiteResult.getAbortedCount(),
+        testSuiteResult.getNotExecutedCount(),
+        // testSuiteResult.getPreRequisiteFailedCount(),
+        testSuiteResult.getStoppedCount() };
     setCellsHorizontally(wrapper, keys, true);
     setCellsHorizontally(wrapper, counts, false);
   }
+
   private void setCellsHorizontally(XLSUtil wrapper, Object[] keys, boolean isBold) {
     Integer count = -1;
     Row row = wrapper.getDataRow(wrapper, wrapper.getNewRow());

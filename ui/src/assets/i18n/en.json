@@ -1087,6 +1087,7 @@
   "test_plan.environment.selected_browser": "Select Browser",
   "test_plan.environment.browser": "Browser",
   "test_plan.environment.selected_version": "Browser Version",
+  "test_plan.environment.headless": "Headless",
   "test_plan.environment.resolution": "Resolution",
   "test_plan.environment.additional.settings.title": "Additional Settings",
   "test_plan.environment.recover_actions.title": "Recovery Actions",

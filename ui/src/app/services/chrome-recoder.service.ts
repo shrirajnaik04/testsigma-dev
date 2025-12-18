@@ -37,7 +37,25 @@ export class ChromeRecorderService {
   public static MESSAGE_SAVE_ELEMENT_LIST = "ts_42";
   public static POST_INSTALLED_PONG_MESSAGE = "ts_50";
   public static TS_WEB = "testsigma_web";
-  public isInstalled: Boolean = false;
+  // Auth cookie name used by the server (default: X-AUTH)
+  private static AUTH_COOKIE_NAME = "X-AUTH";
+  // For local development, always consider extension as installed
+  private static isLocalDev(): boolean {
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  }
+  // Get the authentication token from the cookie
+  private static getAuthToken(): string | null {
+    const cookieName = ChromeRecorderService.AUTH_COOKIE_NAME;
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+      const trimmed = cookie.trim();
+      if (trimmed.startsWith(cookieName + '=')) {
+        return trimmed.substring(cookieName.length + 1);
+      }
+    }
+    return null;
+  }
+  public isInstalled: Boolean = ChromeRecorderService.isLocalDev();
   public elementCallBack;
   public elementCallBackContext: ElementFormComponent;
   public multiElementCallBack;
@@ -60,6 +78,11 @@ export class ChromeRecorderService {
     private testStepService: TestStepService,
     public translate: TranslateService) {
     console.log('initializing ChromeRecorderService');
+    // For local development, set isInstalled to true immediately
+    if (ChromeRecorderService.isLocalDev()) {
+      this.isInstalled = true;
+      console.log('[ChromeRecorder] Local development mode - extension install check bypassed');
+    }
     this.registerListenerAllWindowMessage();
     this.pingRecorder();
   }
@@ -75,17 +98,27 @@ export class ChromeRecorderService {
     window.addEventListener('message', (event) => {
       if (event.source !== window)
         return;
-      console.log('pingRecorder:', event)
+      console.log('[ChromeRecorder] Received message:', event.data?.type, event.data);
       this.messageEvent = event;
       if (this.isInstalledEvent) {
+        console.log('[ChromeRecorder] Extension installed detected');
         this.isInstalled = true;
       } else if (this.isStoppedRecorder) {
+        console.log('[ChromeRecorder] Stopped recording received, isUiIdentifierRecorder:', event.data.isUiIdentifierRecorder);
         this.isStepRecorder = false;
-        if(!event.data.isUiIdentifierRecorder)
-          this.stepListCallBack.apply(this.stepListCallBackContext, [])
+        if(!event.data.isUiIdentifierRecorder) {
+          console.log('[ChromeRecorder] Scheduling page reload to refresh steps');
+          // Workaround: Reload the page to force refresh steps after recording stops
+          // Using longer timeout and location.href for more reliable reload
+          setTimeout(() => {
+            console.log('[ChromeRecorder] Executing page reload now');
+            window.location.href = window.location.href;
+          }, 1000);
+        }
         if(this.multiElementCallBack)
           this.multiElementCallBack.apply(this.multiElementCallBackContext, []);
       } else if (this.isAddElement) {
+        console.log('[ChromeRecorder] Add element received');
         this.addElementListener()
       }
 
@@ -188,7 +221,9 @@ export class ChromeRecorderService {
   };
 
   public stopSpying(isStep?: boolean) {
-    if(isStep){
+    console.log('[ChromeRecorder] stopSpying called, isStep:', isStep);
+    if(isStep && this.stepListCallBack && this.stepListCallBackContext){
+      console.log('[ChromeRecorder] Calling stepListCallBack from stopSpying');
       this.stepListCallBack.apply(this.stepListCallBackContext, [])
     }
     window.postMessage({
@@ -199,7 +234,8 @@ export class ChromeRecorderService {
   };
 
   public startRecording(excludeListMap?) {
-    window.postMessage({
+    const authToken = ChromeRecorderService.getAuthToken();
+    const message = {
       from: ChromeRecorderService.TS_WEB,
       type: ChromeRecorderService.MESSAGE_START_RECORDING,
       content: "Start Recording",
@@ -210,8 +246,12 @@ export class ChromeRecorderService {
       source:'OS',
       applicationType: this.recorderVersion.workspace.workspaceType,
       exclude_map: excludeListMap,
-      serverUrl: window.location.origin
-    }, "*");
+      serverUrl: window.location.origin,
+      authToken: authToken
+    };
+    console.log('[ChromeRecorder] Starting recording with message:', message);
+    console.log('[ChromeRecorder] Auth token present:', !!authToken);
+    window.postMessage(message, "*");
   };
 
 
