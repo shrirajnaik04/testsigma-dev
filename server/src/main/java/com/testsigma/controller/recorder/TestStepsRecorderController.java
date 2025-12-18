@@ -74,6 +74,10 @@ public class TestStepsRecorderController {
         List<TestStepRecorderDTO> testStepRecorderDTOS = testStepRecorderMapper.mapDTOs(testDataDTOS);
         testStepRecorderDTOS = this.service.setNestedChildElements(testStepRecorderDTOS);
         testStepRecorderDTOS = this.service.setForLoopConditions(testStepRecorderDTOS);
+
+        // Resolve action text for all steps (including nested child steps)
+        resolveActionTextRecursively(testStepRecorderDTOS);
+
         return new PageImpl<>(testStepRecorderDTOS, pageable, testStep.getTotalElements());
     }
 
@@ -159,6 +163,10 @@ public class TestStepsRecorderController {
 
         }
         testStepRecorderDTO.setParentId(parentStepId);
+
+        // Resolve action text with actual values for display in recorder widget
+        resolveActionText(testStepRecorderDTO);
+
         return testStepRecorderDTO;
     }
 
@@ -255,6 +263,10 @@ public class TestStepsRecorderController {
             testStepRecorderDTO.setForLoopCondition(forLoopConditionsMapper.getForLoopConditionDTO(forLoopCondition));
         }
         testStepRecorderDTO.setParentId(parentStepId);
+
+        // Resolve action text with actual values for display in recorder widget
+        resolveActionText(testStepRecorderDTO);
+
         return testStepRecorderDTO;
     }
 
@@ -339,6 +351,10 @@ public class TestStepsRecorderController {
                 testStepRecorderDTO
                         .setForLoopCondition(forLoopConditionsMapper.getForLoopConditionDTO(forLoopCondition));
             }
+
+            // Resolve action text with actual values for display in recorder widget
+            resolveActionText(testStepRecorderDTO);
+
             testStepRecorderDTOS.add(testStepRecorderDTO);
         }
         return testStepRecorderDTOS;
@@ -577,6 +593,192 @@ public class TestStepsRecorderController {
         @Override
         public String toString() {
             return (isTestData ? "${" : "#{") + name + "}" + "@" + position;
+        }
+    }
+
+    /**
+     * Resolves the action text by replacing placeholders with actual values.
+     * Replaces ${test-data} with actual test data values and #{element} with
+     * element names.
+     * Also populates stepDataList for the extension to display step data.
+     * 
+     * @param dto The TestStepRecorderDTO containing action, dataMap, and
+     *            uiIdentifierDTO
+     */
+    private void resolveActionText(TestStepRecorderDTO dto) {
+        if (dto == null || dto.getAction() == null) {
+            return;
+        }
+
+        String resolvedAction = dto.getAction();
+        log.info("Resolving action text for step {}: action={}", dto.getId(), resolvedAction);
+
+        // Initialize stepDataList
+        List<StepDataItem> stepDataList = new ArrayList<>();
+
+        // Log dataMap details for debugging
+        if (dto.getDataMap() != null) {
+            log.info("Step {} dataMap: uiIdentifier={}, testData={}",
+                    dto.getId(),
+                    dto.getDataMap().getUiIdentifier(),
+                    dto.getDataMap().getTestData() != null ? dto.getDataMap().getTestData().keySet() : "null");
+        } else {
+            log.info("Step {} has null dataMap", dto.getId());
+        }
+
+        // Replace test-data placeholders with actual values
+        if (dto.getDataMap() != null && dto.getDataMap().getTestData() != null) {
+            for (Map.Entry<String, RecorderTestStepNlpData> entry : dto.getDataMap().getTestData().entrySet()) {
+                String placeholder = entry.getKey();
+                RecorderTestStepNlpData nlpData = entry.getValue();
+
+                if (nlpData != null && nlpData.getValue() != null) {
+                    String value = nlpData.getValue();
+                    String type = nlpData.getType() != null ? nlpData.getType() : "raw";
+
+                    // Add to stepDataList for extension display
+                    StepDataItem dataItem = new StepDataItem(placeholder, type, value);
+                    stepDataList.add(dataItem);
+
+                    // Handle different test data types with proper formatting
+                    String displayValue = value;
+                    switch (type.toLowerCase()) {
+                        case "global":
+                            displayValue = "*|" + value + "|";
+                            break;
+                        case "random":
+                            displayValue = "~|" + value + "|";
+                            break;
+                        case "runtime":
+                            displayValue = "$|" + value + "|";
+                            break;
+                        case "parameter":
+                            displayValue = "@|" + value + "|";
+                            break;
+                        case "function":
+                            displayValue = "!|" + value + "|";
+                            break;
+                        // "raw" type - use value as-is
+                    }
+
+                    // Replace ${placeholder} pattern (e.g., ${test-data}, ${test-data1})
+                    String pattern = "\\$\\{" + Pattern.quote(placeholder) + "\\}";
+                    resolvedAction = resolvedAction.replaceAll(pattern, Matcher.quoteReplacement(displayValue));
+
+                    // Also try replacing just the placeholder name for templates that use plain
+                    // names
+                    // e.g., "Navigate to test-data" instead of "Navigate to ${test-data}"
+                    if (resolvedAction.contains(placeholder)) {
+                        resolvedAction = resolvedAction.replace(placeholder, displayValue);
+                    }
+
+                    log.debug("Replaced {} with {}", placeholder, displayValue);
+                }
+            }
+        }
+
+        // Replace element placeholder with actual element name
+        if (dto.getDataMap() != null && dto.getDataMap().getUiIdentifier() != null) {
+            String elementName = dto.getDataMap().getUiIdentifier();
+
+            // Add element to stepDataList - key must be "uiIdentifier" to match NLP
+            // template grammar
+            StepDataItem elementItem = new StepDataItem("uiIdentifier", "element", elementName);
+            stepDataList.add(elementItem);
+
+            // Replace #{element} pattern
+            resolvedAction = resolvedAction.replaceAll("\\#\\{element\\}", Matcher.quoteReplacement(elementName));
+            // Also replace plain "element" if it's a placeholder
+            if (resolvedAction.contains("element") && !resolvedAction.contains(elementName)) {
+                // Only replace standalone "element" word, not as part of other words
+                resolvedAction = resolvedAction.replaceAll("\\belement\\b", Matcher.quoteReplacement(elementName));
+            }
+            log.debug("Replaced element with {}", elementName);
+        }
+
+        // Handle uiIdentifierDTO if dataMap.uiIdentifier is not set
+        if (dto.getUiIdentifierDTO() != null && dto.getUiIdentifierDTO().getName() != null) {
+            String elementName = dto.getUiIdentifierDTO().getName();
+
+            // Add element to stepDataList if not already added - key must be "uiIdentifier"
+            // to match NLP template grammar
+            boolean hasElement = stepDataList.stream().anyMatch(item -> "uiIdentifier".equals(item.getKey()));
+            if (!hasElement) {
+                StepDataItem elementItem = new StepDataItem("uiIdentifier", "element", elementName);
+                stepDataList.add(elementItem);
+            }
+
+            // Replace #{element} pattern
+            resolvedAction = resolvedAction.replaceAll("\\#\\{element\\}", Matcher.quoteReplacement(elementName));
+            // Also replace plain "element" if it's a placeholder
+            if (resolvedAction.contains("element") && !resolvedAction.contains(elementName)) {
+                resolvedAction = resolvedAction.replaceAll("\\belement\\b", Matcher.quoteReplacement(elementName));
+            }
+        }
+
+        // Replace fromElement and toElement if present
+        if (dto.getDataMap() != null) {
+            if (dto.getDataMap().getFromUiIdentifier() != null) {
+                String fromElement = dto.getDataMap().getFromUiIdentifier();
+
+                // Add from-element to stepDataList - key must match NLP template grammar
+                StepDataItem fromElementItem = new StepDataItem("fromUiIdentifier", "element", fromElement);
+                stepDataList.add(fromElementItem);
+
+                resolvedAction = resolvedAction.replaceAll("\\#\\{from-element\\}",
+                        Matcher.quoteReplacement(fromElement));
+                resolvedAction = resolvedAction.replaceAll("\\bfrom-element\\b", Matcher.quoteReplacement(fromElement));
+            }
+            if (dto.getDataMap().getToUiIdentifier() != null) {
+                String toElement = dto.getDataMap().getToUiIdentifier();
+
+                // Add to-element to stepDataList - key must match NLP template grammar
+                StepDataItem toElementItem = new StepDataItem("toUiIdentifier", "element", toElement);
+                stepDataList.add(toElementItem);
+
+                resolvedAction = resolvedAction.replaceAll("\\#\\{to-element\\}", Matcher.quoteReplacement(toElement));
+                resolvedAction = resolvedAction.replaceAll("\\bto-element\\b", Matcher.quoteReplacement(toElement));
+            }
+            if (dto.getDataMap().getAttribute() != null) {
+                String attribute = dto.getDataMap().getAttribute();
+
+                // Add attribute to stepDataList
+                StepDataItem attributeItem = new StepDataItem("attribute", "attribute", attribute);
+                stepDataList.add(attributeItem);
+
+                resolvedAction = resolvedAction.replaceAll("\\#\\{attribute\\}", Matcher.quoteReplacement(attribute));
+                resolvedAction = resolvedAction.replaceAll("\\battribute\\b", Matcher.quoteReplacement(attribute));
+            }
+        }
+
+        dto.setResolvedAction(resolvedAction);
+        dto.setStepDataList(stepDataList);
+        // Also set the action field to resolved text for backward compatibility with
+        // widget display
+        dto.setAction(resolvedAction);
+        log.debug("Resolved action: {} with stepDataList size: {}", resolvedAction, stepDataList.size());
+    }
+
+    /**
+     * Recursively resolves action text for a list of steps and their nested child
+     * steps.
+     * 
+     * @param steps List of TestStepRecorderDTO to process
+     */
+    private void resolveActionTextRecursively(List<TestStepRecorderDTO> steps) {
+        if (steps == null) {
+            return;
+        }
+        for (TestStepRecorderDTO step : steps) {
+            resolveActionText(step);
+            // Process child steps if present
+            if (step.getChildSteps() != null && !step.getChildSteps().isEmpty()) {
+                resolveActionTextRecursively(step.getChildSteps());
+            }
+            // Process testStepDTOS if present (another way nested steps might be stored)
+            if (step.getTestStepDTOS() != null && !step.getTestStepDTOS().isEmpty()) {
+                resolveActionTextRecursively(step.getTestStepDTOS());
+            }
         }
     }
 }

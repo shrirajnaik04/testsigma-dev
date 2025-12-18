@@ -23,9 +23,11 @@ public class TestStepRecorderDTO implements Cloneable, Serializable {
     private Integer position;
     private Long preRequisiteStepId;
     private String action;
+    private String resolvedAction; // Action text with placeholders replaced by actual values
     private Long testCaseId;
     private Long testComponentId;
     private TestStepRecorderDataMap dataMap;
+    private List<StepDataItem> stepDataList = new ArrayList<>(); // Test data items for step display
     private String exceptedResult;
     private Integer templateId;
     private TestStepType type;
@@ -62,9 +64,12 @@ public class TestStepRecorderDTO implements Cloneable, Serializable {
     private UiIdentifierDTO uiIdentifierDTO;
 
     private ForLoopConditionRecorderDTO forLoopCondition;
-    // private List<TestStepDataOverriddenMappingDTO> testStepDataOverRiddenMappings;
-    //private List<UiIdentifierOverRiddenMappingDTO> uiIdentifierOverRiddenMappings;
-    //private ForLoopOverRiddenMappingDTO forLoopOverRiddenMapping;
+
+    // private List<TestStepDataOverriddenMappingDTO>
+    // testStepDataOverRiddenMappings;
+    // private List<UiIdentifierOverRiddenMappingDTO>
+    // uiIdentifierOverRiddenMappings;
+    // private ForLoopOverRiddenMappingDTO forLoopOverRiddenMapping;
     public TestStepRecorderDTO clone() throws CloneNotSupportedException {
         TestStepRecorderDTO entity = (TestStepRecorderDTO) super.clone();
         List<TestStepRecorderDTO> steps = new ArrayList<>();
@@ -78,9 +83,9 @@ public class TestStepRecorderDTO implements Cloneable, Serializable {
     public Map<String, Object> getDataMapJson() {
         if (this.dataMap != null) {
             Map<String, Object> dataMap = new JSONObject(this.dataMap).toMap();
-            if(dataMap.containsKey("testData")) {
+            if (dataMap.containsKey("testData")) {
                 Map<String, Object> testData = new JSONObject(dataMap.get("testData")).toMap();
-                if(testData.containsKey("test-data")) {
+                if (testData.containsKey("test-data")) {
                     testData.put("testData", testData.containsKey("test-data"));
                     testData.remove("test-data");
                 }
@@ -92,4 +97,3 @@ public class TestStepRecorderDTO implements Cloneable, Serializable {
         }
     }
 }
-
