@@ -751,8 +751,39 @@ public class TestStepsRecorderController {
             }
         }
 
+        // Populate testStepElements for the extension to look up element names
+        List<TestStepElementDTO> testStepElements = new ArrayList<>();
+
+        // Add main element (UIElement)
+        if (dto.getDataMap() != null && dto.getDataMap().getUiIdentifier() != null) {
+            String elementName = dto.getDataMap().getUiIdentifier();
+            Long elementId = dto.getUiIdentifierDTO() != null ? dto.getUiIdentifierDTO().getId() : null;
+            testStepElements.add(new TestStepElementDTO(elementId, elementName, "UIElement"));
+            log.info("Added UIElement to testStepElements: name={}", elementName);
+        } else if (dto.getUiIdentifierDTO() != null && dto.getUiIdentifierDTO().getName() != null) {
+            String elementName = dto.getUiIdentifierDTO().getName();
+            Long elementId = dto.getUiIdentifierDTO().getId();
+            testStepElements.add(new TestStepElementDTO(elementId, elementName, "UIElement"));
+            log.info("Added UIElement from uiIdentifierDTO to testStepElements: name={}", elementName);
+        }
+
+        // Add fromElement (FromUIElement)
+        if (dto.getDataMap() != null && dto.getDataMap().getFromUiIdentifier() != null) {
+            String fromElement = dto.getDataMap().getFromUiIdentifier();
+            testStepElements.add(new TestStepElementDTO(null, fromElement, "FromUIElement"));
+            log.info("Added FromUIElement to testStepElements: name={}", fromElement);
+        }
+
+        // Add toElement (ToUIElement)
+        if (dto.getDataMap() != null && dto.getDataMap().getToUiIdentifier() != null) {
+            String toElement = dto.getDataMap().getToUiIdentifier();
+            testStepElements.add(new TestStepElementDTO(null, toElement, "ToUIElement"));
+            log.info("Added ToUIElement to testStepElements: name={}", toElement);
+        }
+
         dto.setResolvedAction(resolvedAction);
         dto.setStepDataList(stepDataList);
+        dto.setTestStepElements(testStepElements);
         // Also set the action field to resolved text for backward compatibility with
         // widget display
         dto.setAction(resolvedAction);
