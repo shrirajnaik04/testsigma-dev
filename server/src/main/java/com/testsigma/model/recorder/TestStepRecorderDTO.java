@@ -28,6 +28,7 @@ public class TestStepRecorderDTO implements Cloneable, Serializable {
     private Long testComponentId;
     private TestStepRecorderDataMap dataMap;
     private List<StepDataItem> stepDataList = new ArrayList<>(); // Test data items for step display
+    private List<TestStepElementDTO> testStepElements = new ArrayList<>(); // Element info for widget display
     private String exceptedResult;
     private Integer templateId;
     private TestStepType type;
